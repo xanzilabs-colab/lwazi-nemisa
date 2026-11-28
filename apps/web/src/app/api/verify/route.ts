@@ -1,4 +1,5 @@
 import { verify } from '@/lib/verify/pipeline';
+import { getGeminiModel } from '@/lib/verify/gemini';
 
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 10;
@@ -29,7 +30,7 @@ function geminiVisionKey() {
 async function readImageText(base64: string, mime: string): Promise<string> {
   const key = geminiVisionKey();
   if (!key) return '';
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = getGeminiModel();
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',

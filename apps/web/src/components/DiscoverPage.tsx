@@ -11,6 +11,7 @@ import { demoListings, getListingCover, type Listing } from "@/lib/opportunities
 import { dateAfterDays } from "@/lib/dates";
 import { useReferenceDate } from "@/lib/use-reference-date";
 import { Logo } from "@/components/Logo";
+import { MAX_APPLY_BATCH, toggleBatchSelection } from "@/lib/apply/batch";
 import {
   BagIcon, BarsIcon, CamIcon, CheckCircleIcon, ChevIcon, ClockIcon, DoorIcon, DownIcon,
   HomeIcon, ListIcon, MeIcon, PinIcon, SaveIcon, ShareIcon, ShieldIcon, SpeakerIcon,
@@ -108,6 +109,7 @@ export function DiscoverPage() {
   const [notice, setNotice] = useState("");
   const [kind, setKind] = useState<"Bursary" | "Learnership">("Bursary");
   const [filter, setFilter] = useState("All");
+  const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
   const saved = useVulaStore((state) => state.saved);
   const progress = useVulaStore((state) => state.prog);
   const applied = useVulaStore((state) => state.done);
@@ -216,10 +218,7 @@ export function DiscoverPage() {
     .slice(0, 2);
   const firstName = account.name.split(/\s+/)[0] || "Tumisho";
 
-  const guideListing = (listing: Listing) => {
-    setLegacy({
-      prog: { ...progress, [listing.id]: Math.max(progress[listing.id] ?? 0, 1) },
-    });
+  const prepareListing = (listing: Listing) => {
     const checklistId = `listing-${listing.id}`;
     if (!checklists.some((checklist) => checklist.id === checklistId)) {
       const items: SavedChecklist["items"] = [
@@ -243,6 +242,13 @@ export function DiscoverPage() {
         createdAt: new Date().toISOString(),
       });
     }
+  };
+
+  const guideListing = (listing: Listing) => {
+    setLegacy({
+      prog: { ...progress, [listing.id]: Math.max(progress[listing.id] ?? 0, 1) },
+    });
+    prepareListing(listing);
     router.push("/prepare/");
   };
 
@@ -264,6 +270,37 @@ export function DiscoverPage() {
   };
 
   const selectKind = (next: "Bursary" | "Learnership") => { setKind(next); setFilter("All"); };
+  const selectedBatchListings = displayListings.filter((listing) =>
+    selectedBatchIds.includes(listing.id) && Boolean(listing.apply_url));
+  const toggleBatchListing = (listing: Listing) => {
+    if (!listing.apply_url) {
+      setNotice("This listing has no application destination and cannot be included in Batch Apply.");
+      return;
+    }
+    const result = toggleBatchSelection(selectedBatchIds, listing.id);
+    setSelectedBatchIds(result.selectedIds);
+    if (result.limitReached) setNotice(`Select up to ${MAX_APPLY_BATCH} listings per batch.`);
+    else setNotice("");
+  };
+  const startBatchApply = () => {
+    if (!selectedBatchListings.length) return;
+    const nextProgress = { ...progress };
+    for (const listing of selectedBatchListings) {
+      nextProgress[listing.id] = Math.max(nextProgress[listing.id] ?? 0, 1);
+      prepareListing(listing);
+    }
+    setLegacy({ prog: nextProgress });
+    window.dispatchEvent(new CustomEvent("lwazi-apply-batch", {
+      detail: {
+        items: selectedBatchListings.map((listing) => ({
+          url: listing.apply_url,
+          title: listing.title,
+          organization: listing.name,
+        })),
+      },
+    }));
+    setSelectedBatchIds([]);
+  };
 
   const renderCard = (listing: Listing, index: number, featured = false) => {
     const deadline = deadlineInfo(listing.deadline);
@@ -288,6 +325,17 @@ export function DiscoverPage() {
               ? "Demo listing"
               : listing.source_url ? <><CheckCircleIcon /> Source listed</> : "Source not linked"}</div>
           </div>
+          <button
+            className={`listing-select${selectedBatchIds.includes(listing.id) ? " on" : ""}`}
+            type="button"
+            disabled={!listing.apply_url}
+            aria-pressed={selectedBatchIds.includes(listing.id)}
+            aria-label={`${selectedBatchIds.includes(listing.id) ? "Remove" : "Select"} ${listing.title} for batch Apply`}
+            onClick={() => toggleBatchListing(listing)}
+          >
+            <CheckCircleIcon />
+            <span>{selectedBatchIds.includes(listing.id) ? "Selected" : "Select"}</span>
+          </button>
           <div className={`cal${deadline && deadline.days >= 30 ? " ok" : ""}${deadline && deadline.days <= 7 ? " hot" : ""}`} aria-label={deadline ? `Closes ${deadline.day} ${deadline.month}, ${deadline.days} days left` : "Closing date not listed"}>
             <i aria-hidden="true" />
             <b>{deadline?.day ?? "—"}</b>
@@ -394,6 +442,16 @@ export function DiscoverPage() {
 
             {filter !== "All" && <div className="dflt"><span>Showing <b>{filter}</b>: {filtered.length} of {typedListings.length}</span><button type="button" onClick={() => setFilter("All")}>Show all</button></div>}
             {notice && <div className="message" role="status">{notice}</div>}
+            {selectedBatchIds.length > 0 && (
+              <div className="batch-apply-bar" role="region" aria-label="Batch application selection">
+                <div>
+                  <strong>{selectedBatchIds.length} of {MAX_APPLY_BATCH} selected</strong>
+                  <span>Lwazi will fill one at a time. Review each and submit it yourself.</span>
+                </div>
+                <button className="batch-clear" type="button" onClick={() => setSelectedBatchIds([])}>Clear</button>
+                <button className="batch-start" type="button" onClick={startBatchApply}>Apply to selected</button>
+              </div>
+            )}
             {filtered.length === 0 && (
               <div className="emp">
                 <div className="ic"><DoorIcon size={32} /></div>

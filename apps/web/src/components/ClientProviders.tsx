@@ -6,7 +6,8 @@ import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { readAppData, writeAppData } from "@/lib/storage";
 import { getAppData, useVulaStore } from "@/lib/store";
 import { normalizeListingIds, normalizeListingProgress } from "@/lib/opportunities";
-import type { AppData, ApplicationProfile, SavedCheck, SavedChecklist } from "@/lib/types";
+import { combineAppData, isRecord, mergeGoals, mergeProfiles, parseApplicationProfile, parseGoals, parseProfile, shouldMergeLocalData } from "@/lib/cloudData";
+import type { AppData, Profile, SavedCheck, SavedChecklist } from "@/lib/types";
 
 interface ProfileRow {
   marks: Record<string, number>;
@@ -44,6 +45,28 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : "Could not sync Lwazi data.";
 }
 
+const LOCAL_OWNER_KEY = "lwazi-account-owner-v1";
+
+function clearUserScopedData() {
+  const store = useVulaStore;
+  store.getState().replaceAppData({
+    profile: { marks: {}, documents_ready: [] },
+    checklists: [],
+    checkHistory: [],
+  });
+  store.getState().setLegacy({
+    goals: { goals: [], where: "za", countries: [] },
+    ap: {},
+    prog: {},
+    saved: [],
+    done: [],
+    docs: {},
+    custom: [],
+    subj: [],
+    flds: [],
+  });
+}
+
 async function loadCloudData(userId: string): Promise<AppData | null> {
   const client = getSupabaseClient();
   if (!client) return null;
@@ -58,6 +81,8 @@ async function loadCloudData(userId: string): Promise<AppData | null> {
   }
 
   const profile = profileResult.data as ProfileRow | null;
+  const parsedProfile = profile ? parseProfile(profile) : undefined;
+  if (profile && !parsedProfile) throw new Error("The saved cloud profile is invalid.");
   const reminders = new Map(
     (remindersResult.data ?? []).map((row) => [row.checklist_id as string, row.remind_at as string]),
   );
@@ -83,15 +108,10 @@ async function loadCloudData(userId: string): Promise<AppData | null> {
   }));
 
   return {
-    profile: profile
+    profile: parsedProfile
       ? {
-          marks: profile.marks,
-          province: profile.province ?? undefined,
-          household_income: profile.household_income ?? undefined,
-          documents_ready: profile.documents_ready,
-          goals: profile.goals,
-          application_profile: profile.application_profile as ApplicationProfile,
-          progress: normalizeListingProgress(profile.progress),
+          ...parsedProfile,
+          progress: normalizeListingProgress(parsedProfile.progress ?? {}),
         }
       : { marks: {}, documents_ready: [] },
     checklists,
@@ -186,20 +206,6 @@ async function syncCloudData(userId: string, data: AppData): Promise<void> {
   }
 }
 
-function combineData(local: AppData | undefined, cloud: AppData): AppData {
-  if (!local) return cloud;
-  const merge = <T extends { id: string }>(first: T[], second: T[]) => {
-    const byId = new Map(second.map((row) => [row.id, row]));
-    for (const row of first) byId.set(row.id, row);
-    return [...byId.values()];
-  };
-  return {
-    profile: Object.keys(local.profile.marks ?? {}).length ? local.profile : cloud.profile,
-    checklists: merge(local.checklists, cloud.checklists),
-    checkHistory: merge(local.checkHistory, cloud.checkHistory),
-  };
-}
-
 export function ClientProviders({ children }: PropsWithChildren) {
   const ready = useRef(false);
   const userId = useRef<string | null>(null);
@@ -219,14 +225,58 @@ export function ClientProviders({ children }: PropsWithChildren) {
     const store = useVulaStore;
     const supabase = getSupabaseClient();
 
+    const mergeAndSyncCloud = async (accountId: string) => {
+      ready.current = false;
+      try {
+        const localOwnerId = localStorage.getItem(LOCAL_OWNER_KEY);
+        const mergeLocal = shouldMergeLocalData(localOwnerId, accountId);
+        if (!mergeLocal) clearUserScopedData();
+        const cloud = await loadCloudData(accountId);
+        if (!active) return;
+        if (cloud) {
+          const localData = mergeLocal ? getAppData() : undefined;
+          const localState = mergeLocal ? store.getState() : undefined;
+          store.getState().replaceAppData(combineAppData(localData, cloud));
+          store.getState().setLegacy({
+            goals: mergeLocal && localState
+              ? mergeGoals(localState.goals, cloud.profile.goals)
+              : cloud.profile.goals ?? { goals: [], where: "za", countries: [] },
+            ap: { ...cloud.profile.application_profile, ...(localState?.ap ?? {}) },
+            prog: {
+              ...normalizeListingProgress(cloud.profile.progress ?? {}),
+              ...(localState?.prog ?? {}),
+            },
+          });
+        }
+        localStorage.setItem(LOCAL_OWNER_KEY, accountId);
+        userId.current = accountId;
+        ready.current = true;
+        await syncCloudData(accountId, getAppData());
+        store.getState().setSyncError(null);
+      } catch (error) {
+        ready.current = false;
+        userId.current = null;
+        throw error;
+      }
+    };
+
     const initialize = async () => {
       try {
+        let legacyProfile: Profile | undefined;
         if (typeof window !== "undefined") {
           try {
-            const legacy = JSON.parse(localStorage.getItem("lwazi") ?? "{}") as Record<string, unknown>;
+            const parsedLegacy: unknown = JSON.parse(localStorage.getItem("lwazi") ?? "{}");
+            const legacy = isRecord(parsedLegacy) ? parsedLegacy : {};
+            legacyProfile = parseProfile(legacy.pf);
+            const legacyApplicationProfile = parseApplicationProfile(legacy.ap);
+            const legacyGoals = parseGoals(legacy.goals);
+            const legacyProgress = isRecord(legacy.prog) &&
+              Object.values(legacy.prog).every((step) => typeof step === "number" && Number.isFinite(step))
+              ? legacy.prog as Record<string, number>
+              : {};
             store.getState().setLegacy({
               saved: Array.isArray(legacy.saved) ? normalizeListingIds(legacy.saved as string[]) : [],
-              prog: normalizeListingProgress((legacy.prog as Record<string, number>) ?? {}),
+              prog: normalizeListingProgress(legacyProgress),
               done: Array.isArray(legacy.done) ? normalizeListingIds(legacy.done as string[]) : [],
               docs: (legacy.docs as Record<string, boolean[]>) ?? {},
               saver: typeof legacy.saver === "boolean" ? legacy.saver : false,
@@ -236,6 +286,9 @@ export function ClientProviders({ children }: PropsWithChildren) {
               rm: typeof legacy.rm === "boolean" ? legacy.rm : false,
               subj: Array.isArray(legacy.subj) ? legacy.subj as { n: string; m: string }[] : [],
               flds: Array.isArray(legacy.flds) ? legacy.flds as string[] : [],
+              custom: Array.isArray(legacy.custom) ? legacy.custom : [],
+              ...(legacyApplicationProfile ? { ap: legacyApplicationProfile } : {}),
+              ...(legacyGoals ? { goals: legacyGoals } : {}),
             });
             const storedSettings = JSON.parse(localStorage.getItem("vula-settings-v1") ?? "{}") as Record<string, unknown>;
             store.getState().setSettings({
@@ -251,6 +304,7 @@ export function ClientProviders({ children }: PropsWithChildren) {
         const local = await readAppData();
         if (!active) return;
         if (local) store.getState().replaceAppData(local);
+        store.getState().setProfile(mergeProfiles(legacyProfile, local?.profile));
         store.getState().setHydrated(true);
 
         if (!supabase) {
@@ -266,24 +320,9 @@ export function ClientProviders({ children }: PropsWithChildren) {
           store.getState().setSyncError(null);
           return;
         }
-        userId.current = session.user.id;
-
-        const cloud = await loadCloudData(session.user.id);
-        if (!active) return;
-        if (cloud) {
-          store.getState().replaceAppData(combineData(local, cloud));
-          store.getState().setLegacy({
-            goals: cloud.profile.goals ?? { goals: [], where: "za", countries: [] },
-            ap: cloud.profile.application_profile ?? {},
-            prog: normalizeListingProgress(cloud.profile.progress ?? {}),
-          });
-        }
-        ready.current = true;
-        await syncCloudData(session.user.id, getAppData());
-        store.getState().setSyncError(null);
+        await mergeAndSyncCloud(session.user.id);
       } catch (error) {
         if (active) {
-          ready.current = true;
           store.getState().setSyncError(messageOf(error));
         }
       }
@@ -291,21 +330,26 @@ export function ClientProviders({ children }: PropsWithChildren) {
 
     void initialize();
 
-    const authSubscription = supabase?.auth.onAuthStateChange((_event, session) => {
+    const authSubscription = supabase?.auth.onAuthStateChange((event, session) => {
       if (!session) {
+        ready.current = false;
         userId.current = null;
+        if (localStorage.getItem(LOCAL_OWNER_KEY)) {
+          clearUserScopedData();
+          localStorage.removeItem(LOCAL_OWNER_KEY);
+        }
         store.getState().setSyncError(null);
         return;
       }
-      userId.current = session.user.id;
-      void syncCloudData(session.user.id, getAppData()).catch((error: unknown) =>
+      if (!ready.current || event === "INITIAL_SESSION") return;
+      if (event !== "SIGNED_IN" && userId.current === session.user.id) return;
+      void mergeAndSyncCloud(session.user.id).catch((error: unknown) =>
         store.getState().setSyncError(messageOf(error)),
       );
     }).data.subscription;
 
     const unsubscribe = store.subscribe((state, previous) => {
       if (
-        !ready.current ||
         (state.profile === previous.profile &&
           state.checklists === previous.checklists &&
           state.checkHistory === previous.checkHistory &&
@@ -322,8 +366,10 @@ export function ClientProviders({ children }: PropsWithChildren) {
       };
       void writeAppData(data)
         .then(async () => {
-          if (supabase && userId.current) await syncCloudData(userId.current, data);
-          store.getState().setSyncError(null);
+          if (supabase && ready.current && userId.current) {
+            await syncCloudData(userId.current, getAppData());
+            store.getState().setSyncError(null);
+          }
         })
         .catch((error: unknown) => store.getState().setSyncError(messageOf(error)));
     });

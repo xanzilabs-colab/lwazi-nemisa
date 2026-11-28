@@ -2,8 +2,9 @@ import type { Extracted, Funder } from './types';
 
 const GENERIC_TITLE_WORDS = new Set([
   'apply', 'application', 'applications', 'career', 'careers', 'employment', 'graduate',
-  'internship', 'job', 'jobs', 'learnership', 'opportunity', 'opportunities', 'programme',
-  'program', 'recruitment', 'scholarship', 'vacancy', 'vacancies', 'work', 'bursary',
+  'high', 'internship', 'job', 'jobs', 'learnership', 'opportunity', 'opportunities',
+  'programme', 'program', 'recruitment', 'school', 'scholarship', 'vacancy', 'vacancies',
+  'work', 'bursary', 'south', 'africa',
 ]);
 
 export function inferOpportunityTitle(text: string): string {
@@ -26,16 +27,15 @@ export function inferOpportunityTitle(text: string): string {
 }
 
 export function hasSpecificOpportunityEvidence(ex: Extracted, official: string): boolean {
-  const orgWords = new Set((ex.org.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((word) => word.length > 2));
   const titleWords = (ex.title.toLowerCase().match(/[a-z0-9]+/g) ?? [])
-    .filter((word) => word.length > 3 && !/^\d+$/.test(word) && !GENERIC_TITLE_WORDS.has(word) && !orgWords.has(word));
+    .filter((word) => word.length > 3 && !/^\d+$/.test(word) && !GENERIC_TITLE_WORDS.has(word));
 
-  if (titleWords.length < 2) return false;
+  if (!titleWords.length || ex.kind === 'Other') return false;
 
   const pageWords = new Set(official.toLowerCase().match(/[a-z0-9]+/g) ?? []);
   const matched = titleWords.filter((word) => pageWords.has(word)).length;
   const enoughTitleEvidence = matched === titleWords.length;
-  const hasOpportunityDetails = /\b(closing date|deadline|eligibility|requirements|job reference|vacancy reference|position details|apply online|application closes)\b/i.test(official);
+  const hasOpportunityDetails = /\b(closing date|deadline|eligibility|requirements|selection criteria|job reference|vacancy reference|position details|apply online|application closes|applications? (?:open|close))\b/i.test(official);
   return enoughTitleEvidence && hasOpportunityDetails;
 }
 

@@ -69,7 +69,16 @@ test("mock application pauses for CAPTCHA and OTP and never submits", async () =
 
     await waitFor(() => contexts.has(id), "The application browser did not open.");
     context = contexts.get(id);
-    await waitFor(() => context.pages().some((candidate) => candidate.url() !== "about:blank"), "The application page did not navigate.");
+    try {
+      await waitFor(() => context.pages().some((candidate) => candidate.url() !== "about:blank"), "The application page did not navigate.");
+    } catch (error) {
+      const state = jobs.get(id);
+      const pages = await Promise.all(context.pages().map(async (page) => ({
+        url: page.url(),
+        title: await page.title().catch(() => ""),
+      })));
+      throw new Error(`The application page did not navigate; job=${JSON.stringify(state)}; pages=${JSON.stringify(pages)}`, { cause: error });
+    }
     const page = context.pages().find((candidate) => candidate.url() !== "about:blank");
     assert.ok(page, "The application browser did not create an active page.");
     try {

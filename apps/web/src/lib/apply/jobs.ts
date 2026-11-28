@@ -63,11 +63,12 @@ async function persistAttentionNotification(id: string, job: Job) {
   const notificationKey = createHash('sha256')
     .update(`${id}:${job.status}:${job.step}:${job.msg}`)
     .digest('hex');
-  const title = job.status === 'needs_you'
-    ? `Action needed${job.title ? `: ${job.title.slice(0, 100)}` : ''}`
+  const needsAction = job.status === 'needs_you' || job.status === 'error';
+  const title = needsAction
+    ? `${job.status === 'error' ? 'Application stopped' : 'Action needed'}${job.title ? `: ${job.title.slice(0, 100)}` : ''}`
     : `Ready for review${job.title ? `: ${job.title.slice(0, 100)}` : ''}`;
-  const body = job.status === 'needs_you'
-    ? job.step || 'Your application needs your attention.'
+  const body = needsAction
+    ? job.msg || job.step || 'Your application needs your attention.'
     : 'Your application is ready for you to review.';
   const response = await fetch(
     `${supabaseUrl}/rest/v1/application_notifications?on_conflict=user_id,notification_key`,
@@ -83,7 +84,7 @@ async function persistAttentionNotification(id: string, job: Job) {
         user_id: auth.userId,
         application_job_id: id,
         notification_key: notificationKey,
-        kind: job.status,
+        kind: needsAction ? 'needs_you' : 'ready',
         title,
         body,
         href: `/prepare/?application=${encodeURIComponent(id)}`,
@@ -121,12 +122,19 @@ export function upd(id: string, p: Partial<Job>) {
     console.error(`[apply] Could not persist job ${id}:`, error instanceof Error ? error.message : 'Unknown error');
   });
   if (
-    (j.status === 'needs_you' || j.status === 'ready') &&
+    (j.status === 'needs_you' || j.status === 'ready' || j.status === 'error') &&
     (j.status !== statusBeforeUpdate || j.msg !== msgBeforeUpdate || j.step !== stepBeforeUpdate)
   ) {
-    void jobPersistence.then(() => persistAttentionNotification(id, j)).catch((error: unknown) => {
-      console.error('[notifications] Could not persist attention notification:', error instanceof Error ? error.message : 'Unknown error');
-    });
+    void jobPersistence
+      .then(() => persistAttentionNotification(id, j))
+      .catch((error: unknown) => {
+        console.error('[notifications] Could not persist attention notification:', error instanceof Error ? error.message : 'Unknown error');
+      })
+      .finally(() => {
+        if (j.status === 'ready' || j.status === 'error') jobAuth.delete(id);
+      });
+  } else if (j.status === 'cancelled') {
+    void jobPersistence.finally(() => jobAuth.delete(id));
   }
   return j;
 }

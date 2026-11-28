@@ -2,7 +2,7 @@ import type { Extracted, Funder, Signal } from './types';
 import { FUNDERS } from './registry';
 import { getDomain } from 'tldts';
 import { safeFetchText } from './safe-url';
-import { checkSafeBrowsing, safeBrowsingSignal } from './safeBrowsing';
+import { checkSafeBrowsingWithStatus, safeBrowsingSignal } from './safeBrowsing';
 
 const SHORTENERS = ['bit.ly', 'tinyurl.com', 'wa.me', 't.ly', 'cutt.ly', 'is.gd', 'rb.gy', 'shorturl.at', 'goo.gl', 'ow.ly'];
 const FREE_MAIL = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com', 'icloud.com', 'live.com', 'mail.com'];
@@ -21,6 +21,23 @@ function lev(a: string, b: string) {
     for (let j = 1; j <= b.length; j++)
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
+}
+
+export function hasLookalikeDomain(hosts: string[], funder?: Funder): boolean {
+  const registeredHosts = [...new Set(hosts.map(reg))];
+  for (const domain of registeredHosts) {
+    if (funder?.domains.some((verifiedDomain) => reg(verifiedDomain) === domain)) continue;
+    const base = domain.split('.')[0];
+    for (const candidate of FUNDERS) {
+      for (const verifiedDomain of candidate.domains) {
+        const verifiedBase = reg(verifiedDomain).split('.')[0];
+        if (reg(verifiedDomain) !== domain &&
+            verifiedBase.length >= 4 &&
+            (base.includes(verifiedBase) || lev(base, verifiedBase) <= 2)) return true;
+      }
+    }
+  }
+  return false;
 }
 
 export async function expand(u: string) {
@@ -44,17 +61,9 @@ export async function buildSignals(ex: Extracted, urls: string[], funder?: Funde
   const hosts = urls.map(host).filter(Boolean);
   const regs = [...new Set(hosts.map(reg))];
 
-  let lookalike = false;
-  for (const d of regs) {
-    const base = d.split('.')[0];
-    for (const f of FUNDERS) {
-      for (const fd of f.domains) {
-        const fb = reg(fd).split('.')[0];
-        if (reg(fd) !== d && fb.length >= 4 && (base.includes(fb) || lev(base, fb) <= 2)) lookalike = true;
-      }
-    }
+  if (hasLookalikeDomain(hosts, funder)) {
+    sig.push({ id: 'lookalike', severity: 'bad', label: 'The link imitates an official website but is a different domain' });
   }
-  if (lookalike) sig.push({ id: 'lookalike', severity: 'bad', label: 'The link imitates an official website but is a different domain' });
 
   const free = ex.emails.filter((e) => FREE_MAIL.includes(e.split('@')[1]?.toLowerCase()));
   if (free.length) sig.push({ id: 'freemail', severity: 'warn', label: 'Applications go to a free email address (' + free[0] + '); confirm it on the organisation’s official site' });
@@ -72,12 +81,16 @@ export async function buildSignals(ex: Extracted, urls: string[], funder?: Funde
   if (ex.feeMentioned) sig.push({ id: 'fee', severity: 'warn', label: 'The post asks for money' + (ex.feeAmount ? ' (' + ex.feeAmount + ')' : '') });
 
   const unofficial = regs.filter((d) => !funder || !funder.domains.some((fd) => reg(fd) === d));
-  const [ages, sb] = await Promise.all([Promise.all(unofficial.slice(0, 3).map(domainAgeDays)), checkSafeBrowsing(urls)]);
+  const [ages, safeBrowsing] = await Promise.all([
+    Promise.all(unofficial.slice(0, 3).map(domainAgeDays)),
+    checkSafeBrowsingWithStatus(urls),
+  ]);
+  const sb = safeBrowsing.result;
   const young = ages.find((a) => a !== null && a < 180);
   if (young !== undefined && young !== null) sig.push({ id: 'young', severity: 'warn', label: 'The website was registered only ' + young + ' days ago' });
-  const safeBrowsingWarning = safeBrowsingSignal(sb, urls.length > 0);
+  const safeBrowsingWarning = safeBrowsingSignal(sb, urls.length > 0, safeBrowsing.error);
   if (safeBrowsingWarning) sig.push(safeBrowsingWarning);
 
-  if (!sig.length) sig.push({ id: 'clean', severity: 'good', label: 'No warning signs in the links or contact details' });
+  if (!sig.length) sig.push({ id: 'clean', severity: 'good', label: 'No obvious link or contact warning was detected.' });
   return sig;
 }

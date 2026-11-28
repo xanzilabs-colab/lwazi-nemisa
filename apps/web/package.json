@@ -7,8 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:verify": "node --experimental-strip-types --test src/lib/verify/evidence.test.mjs src/lib/profile.test.mjs src/lib/notifications/push.test.mjs",
-    "test:apply:e2e": "node --experimental-strip-types --test src/lib/apply/engine.e2e.test.mjs"
+    "test:verify": "node --experimental-strip-types --test src/lib/verify/evidence.test.mjs src/lib/verify/extraction.test.mjs src/lib/verify/pipeline.test.mjs src/lib/verify/providers.test.mjs src/lib/verify/source.test.mjs src/lib/clouddata.test.mjs src/lib/profile.test.mjs src/lib/notifications/push.test.mjs",
+    "test:apply:e2e": "node --experimental-strip-types --test src/lib/apply/engine.e2e.test.mjs src/lib/apply/outboundproxy.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
@@ -19,6 +19,7 @@
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.75.0",
     "next": "16.4.6",
+    "pdfjs-dist": "^6.5.438",
     "playwright": "^1.65.1",
     "qrcode": "^1.5.4",
     "react": "19.3.0",

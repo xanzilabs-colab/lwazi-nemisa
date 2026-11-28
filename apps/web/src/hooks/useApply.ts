@@ -2,13 +2,49 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Job } from "@/lib/apply/jobs";
+import type { ApplyBatchTarget } from "@/lib/apply/batch";
+import { normalizeApplyTarget } from "@/lib/apply/request";
 import { getSupabaseClient } from "@/lib/supabase";
+
+export interface ApplicationNotification {
+  id: string;
+  title: string;
+  body: string;
+  href: string;
+  kind: string;
+  created_at: string;
+}
+
+const activeStatuses = new Set<Job["status"]>(["queued", "running", "needs_you", "ready"]);
+
+function isJobList(value: unknown): value is Job[] {
+  return Array.isArray(value) && value.every((item) => {
+    if (typeof item !== "object" || item === null) return false;
+    const record = item as Record<string, unknown>;
+    return typeof record.id === "string" &&
+      typeof record.status === "string" && activeStatuses.has(record.status as Job["status"]) &&
+      typeof record.msg === "string" && typeof record.step === "string" &&
+      Array.isArray(record.log) && typeof record.updated === "number";
+  });
+}
+
+function isNotificationList(value: unknown): value is ApplicationNotification[] {
+  return Array.isArray(value) && value.every((item) => {
+    if (typeof item !== "object" || item === null) return false;
+    const record = item as Record<string, unknown>;
+    return typeof record.id === "string" && typeof record.title === "string" &&
+      typeof record.body === "string" && typeof record.href === "string" &&
+      typeof record.kind === "string" && typeof record.created_at === "string";
+  });
+}
 
 export function useApply() {
   const [job, setJob] = useState<Job | null>(null);
   const [open, setOpen] = useState(false);
-  const [unreadNotifications, setUnreadNotifications] = useState<{ id: string }[]>([]);
+  const [applicationJobs, setApplicationJobs] = useState<Job[]>([]);
+  const [unreadNotifications, setUnreadNotifications] = useState<ApplicationNotification[]>([]);
   const [notificationError, setNotificationError] = useState("");
+  const [activityError, setActivityError] = useState("");
   const timer = useRef<number | null>(null);
   const originalTitle = useRef("");
   const authHeaders = useRef<Record<string, string>>({});
@@ -42,37 +78,57 @@ export function useApply() {
   }, []);
 
   const refreshNotifications = useCallback(async () => {
+    const headers = authHeaders.current;
+    if (!headers.Authorization) return;
     if (Date.now() - lastNotificationRefresh.current < 5000) return;
     lastNotificationRefresh.current = Date.now();
     try {
-      const response = await fetch("/api/notifications", { headers: authHeaders.current });
+      const response = await fetch("/api/notifications", { headers });
       if (!response.ok) throw new Error("Could not load saved application notifications.");
-      const rows = await response.json() as { id: string }[];
-      setUnreadNotifications(Array.isArray(rows) ? rows : []);
+      const rows = await response.json() as unknown;
+      if (!isNotificationList(rows)) throw new Error("The notification response was invalid.");
+      if (authHeaders.current.Authorization !== headers.Authorization) return;
+      setUnreadNotifications(rows);
       setNotificationError("");
     } catch (error) {
+      if (authHeaders.current.Authorization !== headers.Authorization) return;
       setNotificationError(error instanceof Error ? error.message : "Could not load saved application notifications.");
     }
   }, []);
 
-  const acknowledgeNotifications = useCallback(async () => {
-    const pending = unreadNotifications;
-    if (!pending.length) return;
+  const refreshApplicationJobs = useCallback(async () => {
+    const headers = authHeaders.current;
+    if (!headers.Authorization) return;
     try {
-      const responses = await Promise.all(pending.map(({ id }) =>
-        fetch("/api/notifications", {
-          method: "PATCH",
-          headers: { ...authHeaders.current, "Content-Type": "application/json" },
-          body: JSON.stringify({ id }),
-        }),
-      ));
-      if (responses.some((response) => !response.ok)) throw new Error();
-      setUnreadNotifications([]);
-      setNotificationError("");
-    } catch {
-      setNotificationError("Could not mark all application notifications as read.");
+      const response = await fetch("/api/apply?all=1", { headers });
+      if (!response.ok) throw new Error("Could not load application statuses.");
+      const rows = await response.json() as unknown;
+      if (!isJobList(rows)) throw new Error("The application status response was invalid.");
+      if (authHeaders.current.Authorization !== headers.Authorization) return;
+      setApplicationJobs(rows);
+      setActivityError("");
+    } catch (error) {
+      if (authHeaders.current.Authorization !== headers.Authorization) return;
+      setActivityError(error instanceof Error ? error.message : "Could not load application statuses.");
     }
-  }, [unreadNotifications]);
+  }, []);
+
+  const acknowledgeNotification = useCallback(async (id: string) => {
+    try {
+      const headers = authHeaders.current;
+      const response = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!response.ok) throw new Error("Could not mark this notification as read.");
+      if (authHeaders.current.Authorization !== headers.Authorization) return;
+      setUnreadNotifications((current) => current.filter((notification) => notification.id !== id));
+      setNotificationError("");
+    } catch (error) {
+      setNotificationError(error instanceof Error ? error.message : "Could not mark this notification as read.");
+    }
+  }, []);
 
   const startPolling = useCallback((id: string) => {
     stopPolling();
@@ -89,15 +145,15 @@ export function useApply() {
         }
         const next = await result.json() as Job;
         setJob(next);
-        if (next.status === "needs_you" || next.status === "ready") {
+        if (next.status === "needs_you" || next.status === "ready" || next.status === "error") {
           void refreshNotifications();
           const notificationKey = `${next.status}:${next.step}:${next.msg}:${next.updated}`;
           if (notifiedStatus.current !== notificationKey) {
             notifiedStatus.current = notificationKey;
             if ("Notification" in window && Notification.permission === "granted") {
-              new Notification(next.status === "needs_you" ? "Action needed — Lwazi application" : "Application ready for review", { body: next.msg });
+              new Notification(next.status === "ready" ? "Application ready for review" : "Action needed — Lwazi application", { body: next.msg });
             }
-            if (next.status === "needs_you") playAlert();
+            if (next.status === "needs_you" || next.status === "error") playAlert();
             document.title = "Action needed — " + (originalTitle.current || document.title);
             const live = document.getElementById("live");
             if (live) live.textContent = next.msg;
@@ -122,16 +178,46 @@ export function useApply() {
 
   useEffect(() => {
     let mounted = true;
+    let activityTimer: number | null = null;
+    const client = getSupabaseClient();
+    if (!client) return;
+    const startActivityRefresh = () => {
+      if (activityTimer !== null) return;
+      void refreshApplicationJobs();
+      void refreshNotifications();
+      activityTimer = window.setInterval(() => {
+        void refreshApplicationJobs();
+        void refreshNotifications();
+      }, 2000);
+    };
+    const authSubscription = client.auth.onAuthStateChange((_event, session) => {
+      authHeaders.current = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+      if (session) {
+        if (activityTimer === null) startActivityRefresh();
+        else {
+          void refreshApplicationJobs();
+          void refreshNotifications();
+        }
+        return;
+      }
+      if (activityTimer !== null) window.clearInterval(activityTimer);
+      activityTimer = null;
+      stopPolling();
+      setJob(null);
+      setApplicationJobs([]);
+      setUnreadNotifications([]);
+      setOpen(false);
+      setActivityError("");
+      setNotificationError("");
+    }).data.subscription;
     const restore = async () => {
-      const client = getSupabaseClient();
-      if (!client) return;
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
       const token = data.session?.access_token;
       if (!token) return;
       authHeaders.current = { Authorization: `Bearer ${token}` };
       originalTitle.current = document.title;
-      void refreshNotifications();
+      startActivityRefresh();
       const applicationId = new URLSearchParams(window.location.search).get("application");
       const path = applicationId
         ? `/api/apply?id=${encodeURIComponent(applicationId)}`
@@ -155,15 +241,27 @@ export function useApply() {
     });
     return () => {
       mounted = false;
+      authSubscription.unsubscribe();
+      if (activityTimer !== null) window.clearInterval(activityTimer);
       stopPolling();
       void alertAudio.current?.close().catch(() => undefined);
       alertAudio.current = null;
     };
-  }, [refreshNotifications, startPolling, stopPolling]);
+  }, [refreshApplicationJobs, refreshNotifications, startPolling, stopPolling]);
 
-  const start = useCallback(async (url: string, recipeId?: string) => {
-    if (!url) return;
-    if (window.matchMedia("(pointer:coarse)").matches || window.innerWidth < 1100) return { mobile: true, url };
+  const start = useCallback(async (
+    url: string,
+    recipeId?: string,
+    details?: Pick<ApplyBatchTarget, "title" | "organization">,
+  ): Promise<{ jobId: string } | { mobile: true; url: string } | { error: string }> => {
+    if (!url) return { error: "A valid application link is required." };
+    const target = normalizeApplyTarget(url, window.location.origin, recipeId);
+    if (!target) {
+      setOpen(true);
+      setJob({ id: "", status: "error", msg: "The application link is invalid or unsupported.", step: "Could not start", log: [], updated: Date.now() });
+      return { error: "The application link is invalid or unsupported." };
+    }
+    if (window.matchMedia("(pointer:coarse)").matches || window.innerWidth < 1100) return { mobile: true, url: target.url };
 
     stopPolling();
     if ("Notification" in window && Notification.permission === "default") {
@@ -186,7 +284,7 @@ export function useApply() {
       const token = client ? (await client.auth.getSession()).data.session?.access_token : undefined;
       if (!token) {
         setJob({ id: "", status: "error", msg: "Sign in to start a private application session.", step: "Sign in required", log: [], updated: Date.now() });
-        return;
+        return { error: "Sign in to start a private application session." };
       }
       originalTitle.current = document.title;
       const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
@@ -194,38 +292,77 @@ export function useApply() {
       const response = await fetch("/api/apply", {
         method: "POST",
         headers,
-        body: JSON.stringify({ url, recipeId }),
+        body: JSON.stringify({ ...target, ...details }),
       });
-      if (response.status === 501) return { mobile: true, url };
+      if (response.status === 501) return { mobile: true, url: target.url };
       if (!response.ok) {
-        setJob({ id: "", status: "error", msg: (await response.text()).slice(0, 500), step: "Could not start", log: [], updated: Date.now() });
-        return;
+        const result: unknown = await response.json().catch(() => null);
+        const message = typeof result === "object" && result !== null && "error" in result &&
+          typeof result.error === "string"
+          ? result.error
+          : `The application could not start (HTTP ${response.status}).`;
+        setJob({ id: "", status: "error", msg: message, step: "Could not start", log: [], updated: Date.now() });
+        return { error: message };
       }
       const { id } = await response.json() as { id: string };
 
       startPolling(id);
+      return { jobId: id };
     } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not start the application session.";
       setJob({
         id: "",
         status: "error",
-        msg: error instanceof Error ? error.message : "Could not start the application session.",
+        msg: message,
         step: "Could not start",
         log: [],
         updated: Date.now(),
       });
+      return { error: message };
     }
   }, [startPolling, stopPolling]);
 
-  const cancel = async () => {
-    if (!job) return;
+  const releaseForNextApplication = useCallback(async (id: string) => {
+    const response = await fetch(`/api/apply?id=${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: authHeaders.current,
+    });
+    if (!response.ok) {
+      const result: unknown = await response.json().catch(() => null);
+      const message = typeof result === "object" && result !== null && "error" in result &&
+        typeof result.error === "string"
+        ? result.error
+        : "Could not close the reviewed browser session.";
+      throw new Error(message);
+    }
+  }, []);
+
+  const cancel = async (id = job?.id) => {
+    if (!id) return;
     try {
-      await fetch(`/api/apply?id=${encodeURIComponent(job.id)}`, { method: "DELETE", headers: authHeaders.current });
+      const response = await fetch(`/api/apply?id=${encodeURIComponent(id)}`, { method: "DELETE", headers: authHeaders.current });
+      if (!response.ok) throw new Error("Could not cancel this application session.");
+      setApplicationJobs((current) => current.filter((application) => application.id !== id));
+      if (job?.id === id) {
+        setJob({ ...job, status: "cancelled", msg: "Cancelled by user.", step: "Cancelled", updated: Date.now() });
+        stopPolling();
+      }
     } catch {
-      setJob({ ...job, msg: "The cancellation request could not reach Lwazi. The browser may still be running." });
-    } finally {
-      stopPolling();
+      setActivityError("The cancellation request could not reach Lwazi. The browser may still be running.");
     }
   };
 
-  return { job, open, setOpen, start, cancel, unreadNotifications, notificationError, acknowledgeNotifications };
+  return {
+    job,
+    open,
+    setOpen,
+    start,
+    cancel,
+    releaseForNextApplication,
+    applicationJobs,
+    unreadNotifications,
+    notificationError,
+    activityError,
+    acknowledgeNotification,
+  };
 }

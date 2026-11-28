@@ -44,7 +44,16 @@ function isPrivateAddress(address: string): boolean {
       const low = Number.parseInt(mappedHex[2], 16);
       return isPrivateAddress(`${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`);
     }
-    return normalized === "::1" ||
+    const groups = normalized.split(":");
+    const firstGroup = Number.parseInt(groups[0] || "0", 16);
+    const secondGroup = Number.parseInt(groups[1] || "0", 16);
+    const outsideGlobalUnicast = firstGroup < 0x2000 || firstGroup > 0x3fff;
+    const reserved2001Range = firstGroup === 0x2001 && (secondGroup <= 0x01ff || secondGroup === 0x0db8);
+    return outsideGlobalUnicast ||
+      reserved2001Range ||
+      firstGroup === 0x2002 ||
+      firstGroup === 0x3fff ||
+      normalized === "::1" ||
       normalized === "::" ||
       normalized.startsWith("fc") ||
       normalized.startsWith("fd") ||
@@ -82,16 +91,24 @@ export async function validateRemoteUrl(value: string): Promise<URL | null> {
   return await resolvePublicAddresses(url) ? url : null;
 }
 
-async function resolvePublicAddresses(url: URL): Promise<{ address: string; family: number }[] | null> {
+export async function resolvePublicAddresses(url: URL, timeoutMs = 8000): Promise<{ address: string; family: number }[] | null> {
   const hostname = url.hostname.replace(/^\[|\]$/g, "");
   const literalFamily = net.isIP(hostname);
   if (literalFamily) return isPrivateAddress(hostname) ? null : [{ address: hostname, family: literalFamily }];
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const records = await dns.lookup(hostname, { all: true, verbatim: true });
+    const records = await Promise.race([
+      dns.lookup(hostname, { all: true, verbatim: true }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("DNS lookup timed out")), timeoutMs);
+      }),
+    ]);
     if (!records.length || records.some((record) => isPrivateAddress(record.address))) return null;
     return records.map(({ address, family }) => ({ address, family }));
   } catch {
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
@@ -128,7 +145,7 @@ function requestPinned(url: URL, address: { address: string; family: number }, t
       headers: {
         Host: url.host,
         "User-Agent": "LwaziVerifier/1.0",
-        Accept: "text/html,text/plain,application/xhtml+xml",
+        Accept: "text/html,text/plain,application/xhtml+xml,application/pdf",
         "Accept-Encoding": "identity",
       },
     }, (response) => {
@@ -158,29 +175,61 @@ function requestPinned(url: URL, address: { address: string; family: number }, t
   });
 }
 
-export async function safeFetchText(value: string, options: { timeoutMs?: number } = {}): Promise<{ url: string; text: string }> {
+export interface SafeResource {
+  url: string;
+  contentType: string;
+  bytes: Buffer;
+  redirects: string[];
+}
+
+export async function safeFetchResource(
+  value: string,
+  options: { timeoutMs?: number } = {},
+): Promise<SafeResource> {
   let current = normalizeHttpUrl(value);
   if (!current) throw new Error("Unsafe or unsupported URL");
   let finalUrl = current.toString();
+  const redirects: string[] = [];
+  const timeoutMs = options.timeoutMs ?? 8000;
+  const deadline = Date.now() + timeoutMs;
 
-  for (let redirects = 0; redirects < 5; redirects++) {
-    const addresses = await resolvePublicAddresses(current);
+  for (let redirectCount = 0; redirectCount < 5; redirectCount++) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error("Request timed out");
+    const addresses = await resolvePublicAddresses(current, remaining);
     if (!addresses?.length) throw new Error("Unsafe or unsupported URL");
-    const response = await requestPinned(current, addresses[0], options.timeoutMs ?? 8000);
+    const requestTime = deadline - Date.now();
+    if (requestTime <= 0) throw new Error("Request timed out");
+    const response = await requestPinned(current, addresses[0], requestTime);
     if (response.status >= 300 && response.status < 400) {
       if (!response.location) throw new Error("Redirect had no destination");
       const next = normalizeHttpUrl(new URL(response.location, current).toString());
       if (!next) throw new Error("Redirect target is unsafe");
       current = next;
       finalUrl = current.toString();
+      redirects.push(finalUrl);
       continue;
     }
     if (response.status < 200 || response.status >= 300) throw new Error(`HTTP ${response.status}`);
-    const contentType = response.contentType;
-    if (!/(text\/html|text\/plain|application\/xhtml\+xml)/i.test(contentType)) throw new Error("Unsupported content type");
     const length = Number(response.contentLength ?? 0);
     if (length > MAX_BYTES) throw new Error("Response too large");
-    return { url: finalUrl, text: new TextDecoder("utf-8").decode(response.body) };
+    return {
+      url: finalUrl,
+      contentType: response.contentType.split(";")[0].trim().toLowerCase(),
+      bytes: response.body,
+      redirects,
+    };
   }
   throw new Error("Too many redirects");
+}
+
+export async function safeFetchText(
+  value: string,
+  options: { timeoutMs?: number } = {},
+): Promise<{ url: string; text: string }> {
+  const response = await safeFetchResource(value, options);
+  if (!/(text\/html|text\/plain|application\/xhtml\+xml)/i.test(response.contentType)) {
+    throw new Error("Unsupported content type");
+  }
+  return { url: response.url, text: new TextDecoder("utf-8").decode(response.bytes) };
 }

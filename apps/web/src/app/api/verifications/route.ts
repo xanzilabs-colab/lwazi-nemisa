@@ -1,19 +1,9 @@
-import { createClient } from '@supabase/supabase-js';
+import { authenticateRequest } from '@/lib/serverAuth';
 
 export const runtime = 'nodejs';
 
-async function authenticated(req: Request) {
-  const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!token || !url || !key) return null;
-  const client = createClient(url, key);
-  const { data, error } = await client.auth.getUser(token);
-  return error ? null : { client, user: data.user };
-}
-
 export async function POST(req: Request) {
-  const auth = await authenticated(req);
+  const auth = await authenticateRequest(req);
   if (!auth) return Response.json({ error: 'Sign in to save verification history.' }, { status: 401 });
   let body: Record<string, unknown>;
   try {
@@ -53,7 +43,7 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
-  const auth = await authenticated(req);
+  const auth = await authenticateRequest(req);
   if (!auth) return Response.json({ error: 'Sign in to view verification history.' }, { status: 401 });
   const { data, error } = await auth.client
     .from('verification_history')

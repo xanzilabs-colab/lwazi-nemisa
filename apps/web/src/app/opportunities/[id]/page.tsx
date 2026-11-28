@@ -206,10 +206,11 @@ export default function OpportunityDetailsPage() {
                     if (event.detail === 0) startApply();
                   }}
                   disabled={!listing.apply_url}
-                >Apply with Lwazi <ArrowRight size={17} aria-hidden="true" /></button>
+                >Open official application <ArrowRight size={17} aria-hidden="true" /></button>
                 <button className={`di${isSaved ? " on" : ""}`} type="button" onClick={toggleSaved} aria-pressed={isSaved}><Bookmark size={18} aria-hidden="true" /><span className="lb">{isSaved ? "Saved" : "Save"}</span></button>
                 <button className="di" type="button" onClick={() => void share()}><Share2 size={18} aria-hidden="true" /><span className="lb">Share</span></button>
               </div>
+              {listing.apply_url && <p className="small">Opens in a new tab in this browser; Lwazi will not autofill or submit the form.</p>}
             </aside>
 
             <section className="dmainc">

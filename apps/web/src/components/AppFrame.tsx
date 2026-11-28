@@ -11,8 +11,10 @@ import { useVulaStore } from "@/lib/store";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useApply } from "@/hooks/useApply";
 import { ApplyAssistant } from "./ApplyAssistant";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import { normalizeApplyTarget } from "@/lib/apply/request";
+import { MAX_APPLY_BATCH, type ApplyBatchRun, type ApplyBatchTarget } from "@/lib/apply/batch";
 import { demoListings } from "@/lib/opportunities";
 import { dateAfterDays } from "@/lib/dates";
 import { useReferenceDate } from "@/lib/use-reference-date";
@@ -38,22 +40,32 @@ function initialsOf(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
 }
 
-function ApplySessionLauncher({ job, open, unreadCount, onOpen }: {
-  job: ReturnType<typeof useApply>["job"];
+function isApplyBatchTarget(value: unknown): value is ApplyBatchTarget {
+  if (!value || typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  return typeof record.url === "string" && typeof record.title === "string" &&
+    typeof record.organization === "string" &&
+    (record.recipeId === undefined || typeof record.recipeId === "string");
+}
+
+function ApplySessionLauncher({ activeCount, open, unreadCount, onOpen }: {
+  activeCount: number;
   open: boolean;
   unreadCount: number;
   onOpen: () => void;
 }) {
-  if (!job || open || job.status === "cancelled") return null;
-  const needsAction = job.status === "needs_you";
-  const label = needsAction ? "Action needed — open application"
-    : job.status === "ready" ? "Application ready for review"
-      : job.status === "error" ? "Application needs attention"
-        : "View application progress";
   return (
-    <button className="apply-attention" type="button" onClick={onOpen} aria-label={label}>
+    <button
+      className="apply-attention"
+      type="button"
+      onClick={onOpen}
+      aria-label="Open Lwazi application statuses and notifications"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+    >
       <BellRing size={17} aria-hidden="true" />
-      <span>{label}</span>
+      <span>Lwazi activity</span>
+      <span className="apply-attention-count">{activeCount ? `${activeCount} active` : "Updates"}</span>
       {unreadCount > 0 && <span className="apply-attention-badge" aria-label={`${unreadCount} unread application notifications`}>{unreadCount > 9 ? "9+" : unreadCount}</span>}
     </button>
   );
@@ -71,18 +83,114 @@ export function AppFrame({ children }: PropsWithChildren) {
   const referenceDate = useReferenceDate();
   const apply = useApply();
   const startApply = apply.start;
+  const setApplyOpen = apply.setOpen;
+  const releaseForNextApplication = apply.releaseForNextApplication;
+  const cancelApplication = apply.cancel;
   const [mobileUrl, setMobileUrl] = useState("");
+  const [manualHandoffUrl, setManualHandoffUrl] = useState("");
+  const [handoffError, setHandoffError] = useState("");
+  const [applyBatch, setApplyBatch] = useState<ApplyBatchRun | null>(null);
   useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ url?: string; recipeId?: string }>).detail;
       if (!detail?.url) return;
-      void startApply(detail.url, detail.recipeId).then((result) => {
-        if (result && "mobile" in result) setMobileUrl(result.url);
-      });
+      const target = normalizeApplyTarget(detail.url, window.location.origin, detail.recipeId);
+      if (!target) {
+        setHandoffError("This application link is invalid or unsupported.");
+        return;
+      }
+      setHandoffError("");
+      try {
+        const openedTab = window.open(target.url, "_blank");
+        if (!openedTab) {
+          setMobileUrl(target.url);
+          return;
+        }
+        openedTab.opener = null;
+        setManualHandoffUrl(target.url);
+      } catch {
+        setMobileUrl(target.url);
+      }
     };
     window.addEventListener("lwazi-apply", handler);
     return () => window.removeEventListener("lwazi-apply", handler);
-  }, [startApply]);
+  }, []);
+  const runBatchItem = useCallback(async (items: ApplyBatchTarget[], index: number) => {
+    const item = items[index];
+    if (!item) return;
+    setApplyBatch({ items, index, status: "starting" });
+    setApplyOpen(true);
+    const result = await startApply(item.url, item.recipeId, item);
+    if ("mobile" in result) {
+      setMobileUrl(result.url);
+      setApplyBatch({
+        items,
+        index,
+        status: "stopped",
+        message: "Batch Apply needs the desktop automation browser; no application was started.",
+      });
+    } else if ("error" in result) {
+      setApplyBatch({ items, index, status: "stopped", message: result.error });
+    } else {
+      setApplyBatch({ items, index, status: "running", currentJobId: result.jobId });
+    }
+  }, [setApplyOpen, startApply]);
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ items?: unknown }>).detail;
+      if (!Array.isArray(detail?.items) || detail.items.length === 0 ||
+          detail.items.length > MAX_APPLY_BATCH || !detail.items.every(isApplyBatchTarget)) {
+        setApplyBatch({
+          items: [],
+          index: 0,
+          status: "stopped",
+          message: `Choose between 1 and ${MAX_APPLY_BATCH} valid listings.`,
+        });
+        setApplyOpen(true);
+        return;
+      }
+      void runBatchItem(detail.items, 0);
+    };
+    window.addEventListener("lwazi-apply-batch", handler);
+    return () => window.removeEventListener("lwazi-apply-batch", handler);
+  }, [setApplyOpen, runBatchItem]);
+  const visibleBatch = useMemo(() => {
+    const batchJob = apply.job;
+    if (applyBatch?.status === "running" && batchJob &&
+        applyBatch.currentJobId === batchJob.id &&
+        ["ready", "needs_you", "error", "cancelled"].includes(batchJob.status)) {
+      return { ...applyBatch, status: "review" as const };
+    }
+    return applyBatch;
+  }, [apply.job, applyBatch]);
+  const continueBatch = useCallback(async () => {
+    const current = visibleBatch;
+    if (!current || current.status !== "review") return;
+    const finishedJobId = current.currentJobId ?? current.lastJobId;
+    if (finishedJobId) {
+      try {
+        await releaseForNextApplication(finishedJobId);
+      } catch (error) {
+        setApplyBatch({
+          ...current,
+          message: error instanceof Error ? error.message : "Could not close the reviewed browser session.",
+        });
+        return;
+      }
+    }
+    const nextIndex = current.index + 1;
+    if (nextIndex >= current.items.length) {
+      setApplyBatch({
+        ...current,
+        status: "complete",
+        currentJobId: undefined,
+        lastJobId: finishedJobId,
+        message: "All selected applications were filled and reviewed. None were submitted by Lwazi.",
+      });
+      return;
+    }
+    void runBatchItem(current.items, nextIndex);
+  }, [releaseForNextApplication, runBatchItem, visibleBatch]);
   const language = useVulaStore((state) => state.settings.language);
   const [account, setAccount] = useState({ name: "", email: "", signedIn: false });
   useEffect(() => {
@@ -175,24 +283,54 @@ export function AppFrame({ children }: PropsWithChildren) {
 
   const applyOverlays = (
     <>
-      {apply.open && <ApplyAssistant job={apply.job} onClose={() => apply.setOpen(false)} onCancel={() => void apply.cancel()} />}
+      {apply.open && (
+        <ApplyAssistant
+          job={apply.job}
+          applications={apply.applicationJobs}
+          notifications={apply.unreadNotifications}
+          activityError={apply.activityError}
+          notificationError={apply.notificationError}
+          onAcknowledge={apply.acknowledgeNotification}
+          onClose={() => setApplyOpen(false)}
+          onCancel={(id) => void cancelApplication(id)}
+          batch={visibleBatch}
+          onContinueBatch={() => void continueBatch()}
+          onStopBatch={() => {
+            if (visibleBatch?.currentJobId && visibleBatch.status === "running") {
+              void cancelApplication(visibleBatch.currentJobId);
+            }
+            setApplyBatch((current) => current ? {
+              ...current,
+              status: "stopped",
+              message: "Batch stopped. The current application was not submitted.",
+            } : current);
+          }}
+        />
+      )}
       <ApplySessionLauncher
-        job={apply.job}
+        activeCount={apply.applicationJobs.length}
         open={apply.open}
         unreadCount={apply.unreadNotifications.length}
-        onOpen={() => {
-          apply.setOpen(true);
-          void apply.acknowledgeNotifications();
-        }}
+        onOpen={() => apply.setOpen(true)}
       />
-      {apply.notificationError && (
+      {!apply.open && apply.notificationError && (
         <div className="apply-notification-error" role="status">{apply.notificationError}</div>
+      )}
+      {handoffError && <div className="apply-notification-error" role="alert">{handoffError}</div>}
+      {manualHandoffUrl && (
+        <div className="apply-handoff-notice" role="status">
+          <span>The official page opened in a new tab in this browser. Complete and submit it there; Lwazi will not autofill it.</span>
+          <div className="apply-handoff-actions">
+            <a href={manualHandoffUrl} target="_blank" rel="noopener noreferrer">Open again</a>
+            <button className="lnk" type="button" onClick={() => setManualHandoffUrl("")}>Dismiss</button>
+          </div>
+        </div>
       )}
       {mobileUrl && (
         <div className="apply-overlay" role="dialog" aria-modal="true" aria-label="Assisted apply">
           <div className="apply-sheet">
-            <div className="apply-sheet-head"><b>Assisted apply</b><button className="lnk" type="button" onClick={() => setMobileUrl("")}>Close</button></div>
-            <p>Open the official opportunity and have these details ready.</p>
+            <div className="apply-sheet-head"><b>Open official application</b><button className="lnk" type="button" onClick={() => setMobileUrl("")}>Close</button></div>
+            <p>Your browser blocked the new tab. Open the official page below in this browser session. Lwazi will not autofill or submit the form.</p>
             <Link className="button button-secondary button-block" href="/profile/personal-information/">Personal Information &amp; Documents</Link>
             <a className="button button-block" href={mobileUrl} target="_blank" rel="noopener noreferrer">Open official page</a>
             {Object.entries(ap).filter(([, value]) => typeof value === "string" && value).map(([key, value]) => (

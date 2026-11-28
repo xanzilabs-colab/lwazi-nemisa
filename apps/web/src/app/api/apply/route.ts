@@ -3,8 +3,11 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { authenticateRequest } from '@/lib/serverAuth';
 import { jobs, upd, contexts, bindJobUser, jobAuth } from '@/lib/apply/jobs';
+import type { Job } from '@/lib/apply/jobs';
 import { runApply } from '@/lib/apply/engine';
 import type { DocKey, Profile } from '@/lib/apply/types';
+import { getApplyStartReadiness } from '@/lib/apply/readiness';
+import { parseApplicationProfile } from '@/lib/cloudData';
 import { validateRemoteUrl } from '@/lib/verify/safe-url';
 
 export const runtime = 'nodejs';
@@ -85,6 +88,12 @@ async function getOwnedJob(auth: Auth, id: string) {
   return data;
 }
 
+const activeJobStatuses = new Set<Job['status']>(['queued', 'running', 'needs_you', 'ready']);
+
+function isActiveJobStatus(value: unknown): value is Job['status'] {
+  return typeof value === 'string' && activeJobStatuses.has(value as Job['status']);
+}
+
 export async function POST(req: Request) {
   if (process.env.VERCEL || process.env.APPLY_ENABLED !== 'true')
     return Response.json({ error: 'Assisted apply runs only on the configured local browser machine.' }, { status: 501 });
@@ -120,6 +129,21 @@ export async function POST(req: Request) {
   const { data: profileRow, error: profileError } = await auth.client.from('profiles')
     .select('application_profile,marks').eq('user_id', auth.user.id).maybeSingle();
   if (profileError) return Response.json({ error: 'Could not load your saved application profile.' }, { status: 500 });
+  const { data: documentRows, error: documentsError } = await auth.client.from('application_documents')
+    .select('document_key').eq('user_id', auth.user.id);
+  if (documentsError) return Response.json({ error: 'Could not check your saved ID document.' }, { status: 500 });
+  const readiness = getApplyStartReadiness(
+    parseApplicationProfile(profileRow?.application_profile),
+    (documentRows ?? []).map((document) => document.document_key),
+  );
+  if (!readiness.ready) {
+    return Response.json({
+      error: `Complete your Personal Information & Documents first: ${readiness.missing.join(', ')}.`,
+      code: 'PROFILE_INCOMPLETE',
+      missing: readiness.missing,
+      profileUrl: '/profile/personal-information/',
+    }, { status: 409 });
+  }
 
   const id = crypto.randomUUID();
   let vault: { paths: Partial<Record<DocKey, string>>; directory: string };
@@ -132,6 +156,25 @@ export async function POST(req: Request) {
 
   const organization = typeof body.organization === 'string' ? body.organization.slice(0, 160) : undefined;
   const title = typeof body.title === 'string' ? body.title.slice(0, 200) : undefined;
+  const { error: jobError } = await auth.client.from('application_jobs').insert({
+    id,
+    user_id: auth.user.id,
+    organization: organization ?? null,
+    opportunity_title: title ?? null,
+    official_url: url.toString(),
+    recipe_id: recipeId ?? null,
+    status: 'queued',
+    current_step: 'Starting',
+    message: 'Starting',
+    log: [],
+    needs_user: false,
+    ready_for_review: false,
+    cancelled: false,
+  });
+  if (jobError) {
+    await fs.rm(vault.directory, { recursive: true, force: true });
+    return Response.json({ error: 'Could not save your application session. Apply again after checking your connection.' }, { status: 503 });
+  }
   bindJobUser(id, {
     userId: auth.user.id,
     accessToken: auth.token,
@@ -160,9 +203,39 @@ export async function POST(req: Request) {
 export async function GET(req: Request) {
   const auth = await authenticateRequest(req);
   if (!auth) return Response.json({ error: 'Sign in to access application sessions.' }, { status: 401 });
-  const id = new URL(req.url).searchParams.get('id') || '';
+  const search = new URL(req.url).searchParams;
+  const id = search.get('id') || '';
   if (!id) {
     try {
+      if (search.get('all') === '1') {
+        const { data, error } = await auth.client.from('application_jobs')
+          .select('id,status,current_step,message,log,updated_at,organization,opportunity_title')
+          .eq('user_id', auth.user.id)
+          .in('status', [...activeJobStatuses])
+          .order('updated_at', { ascending: false })
+          .limit(30);
+        if (error) throw new Error(error.message);
+        const merged = new Map<string, Job>();
+        for (const row of data ?? []) {
+          if (!isActiveJobStatus(row.status)) continue;
+          merged.set(row.id, {
+            id: row.id,
+            status: row.status,
+            step: row.current_step,
+            msg: row.message,
+            log: Array.isArray(row.log) ? row.log : [],
+            updated: new Date(row.updated_at).getTime(),
+            organization: row.organization ?? undefined,
+            title: row.opportunity_title ?? undefined,
+          });
+        }
+        for (const local of jobs.values()) {
+          if (jobAuth.get(local.id)?.userId === auth.user.id && isActiveJobStatus(local.status)) {
+            merged.set(local.id, local);
+          }
+        }
+        return Response.json([...merged.values()].sort((left, right) => right.updated - left.updated).slice(0, 30));
+      }
       const { data, error } = await auth.client.from('application_jobs')
         .select('id,status,current_step,message,log,updated_at,organization,opportunity_title')
         .eq('user_id', auth.user.id)
@@ -195,6 +268,28 @@ export async function GET(req: Request) {
     }
     const row = await getOwnedJob(auth, id);
     if (!row) return Response.json({ error: 'Application session not found.' }, { status: 404 });
+    if ((row.status === 'queued' || row.status === 'running') && !contexts.has(id)) {
+      const message = 'The local browser session ended. Lwazi will not repeat application actions automatically; reopen the official site and continue manually.';
+      const { error: recoveryError } = await auth.client.from('application_jobs').update({
+        status: 'error',
+        current_step: 'Session recovery',
+        message,
+        error: message,
+        needs_user: false,
+        updated_at: new Date().toISOString(),
+      }).eq('id', id).eq('user_id', auth.user.id);
+      if (recoveryError) return Response.json({ error: 'Could not recover the saved application session.' }, { status: 500 });
+      return Response.json({
+        id: row.id,
+        status: 'error',
+        step: 'Session recovery',
+        msg: message,
+        log: Array.isArray(row.log) ? row.log : [],
+        updated: Date.now(),
+        organization: row.organization ?? undefined,
+        title: row.opportunity_title ?? undefined,
+      });
+    }
     return Response.json({
       id: row.id,
       status: row.status,
@@ -240,5 +335,32 @@ export async function DELETE(req: Request) {
     return Response.json({ ok: true });
   } catch {
     return Response.json({ error: 'Could not cancel the application session.' }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: Request) {
+  const auth = await authenticateRequest(req);
+  if (!auth) return Response.json({ error: 'Sign in to manage application sessions.' }, { status: 401 });
+  const id = new URL(req.url).searchParams.get('id') || '';
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: 'Invalid application session.' }, { status: 400 });
+  try {
+    const owner = jobAuth.get(id);
+    if (owner && owner.userId !== auth.user.id) {
+      return Response.json({ error: 'Application session not found.' }, { status: 404 });
+    }
+    const row = owner?.userId === auth.user.id ? null : await getOwnedJob(auth, id);
+    if (owner?.userId !== auth.user.id && !row) {
+      return Response.json({ error: 'Application session not found.' }, { status: 404 });
+    }
+    const status = jobs.get(id)?.status ?? row?.status;
+    if (!['ready', 'needs_you', 'error', 'cancelled'].includes(status ?? '')) {
+      return Response.json({ error: 'Review or stop the current application before moving to the next one.' }, { status: 409 });
+    }
+    const context = contexts.get(id) as { close?: () => Promise<void> } | undefined;
+    await context?.close?.();
+    contexts.delete(id);
+    return Response.json({ ok: true });
+  } catch {
+    return Response.json({ error: 'Could not close the reviewed application session.' }, { status: 500 });
   }
 }

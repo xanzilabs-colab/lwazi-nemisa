@@ -10,7 +10,6 @@ import { ChecklistView } from "@/components/ChecklistView";
 import { EvidenceReceipt } from "@/components/EvidenceReceipt";
 import { VerdictBadge } from "@/components/VerdictBadge";
 import { WarningCardView } from "@/components/WarningCardView";
-import { samples } from "@/lib/samples";
 import { scrubPosterText } from "@/lib/storage";
 import { useVulaStore } from "@/lib/store";
 import type { CheckResponse, ChecklistItem, SavedChecklist, VerifyResponse } from "@/lib/types";
@@ -20,6 +19,31 @@ import { getSupabaseClient } from "@/lib/supabase";
 
 type InputTab = "text" | "image" | "stamp";
 const stages = ["Reading", "Checking sources", "Writing your result"];
+const resultAssessment: Record<VerifyResult["level"], { title: string; strength: string }> = {
+  verified: {
+    title: "Verified on the official site",
+    strength: "Strong match",
+  },
+  caution: {
+    title: "Be careful",
+    strength: "Mixed evidence",
+  },
+  fake: {
+    title: "Suspicious. Do not pursue",
+    strength: "High risk",
+  },
+  unverified: {
+    title: "Couldn't verify",
+    strength: "Limited evidence",
+  },
+};
+const sourceRoleLabel: Record<VerifyResult["sources"][number]["role"], string> = {
+  official: "Organizer source",
+  intermediary: "Verified administrator",
+  application: "Application step",
+  crawled: "Crawled link · not independently verified",
+  submitted: "Submitted link",
+};
 
 async function verificationAuthHeaders(): Promise<Record<string, string>> {
   const client = getSupabaseClient();
@@ -37,6 +61,14 @@ function stampCodeFrom(value: string): string {
 
 function titleFrom(response: CheckResponse, text: string): string {
   return response.claims.employer || text.split(/\r?\n/)[0]?.slice(0, 100) || "Checked opportunity";
+}
+
+function requirementParts(value: string): { label: string; detail: string } {
+  const colon = value.indexOf(":");
+  if (colon > 0 && colon <= 48) {
+    return { label: value.slice(0, colon).trim(), detail: value.slice(colon + 1).trim() };
+  }
+  return { label: "Additional requirement", detail: value };
 }
 
 async function imageAsJpeg(file: File): Promise<{ image_base64: string; mime: string }> {
@@ -91,7 +123,7 @@ export default function CheckPage() {
   const [online, setOnline] = useState(true);
   const previewRef = useRef<HTMLInputElement>(null);
   const scannerId = "vula-qr-scanner";
-  const { settings, addCheck, addChecklist, custom, setLegacy } = useVulaStore();
+  const { settings, addCheck, addChecklist, checklists } = useVulaStore();
   const trustedAdult = settings.gradeMode || result?.trusted_adult_prompt === true;
 
   useEffect(() => {
@@ -281,25 +313,6 @@ export default function CheckPage() {
     }
   };
 
-  const loadSample = (sampleId: string) => {
-    if (sampleId === "stamped") {
-      const stamp = localStorage.getItem("vula-demo-stamp-code");
-      if (!stamp) {
-        setError("Create the demo issuer and stamp in the Issuer console first.");
-        return;
-      }
-      setText(`Sunrise Youth Fund bursary 2027. Apply at sunriseyouth.org.za/apply . Code ${stamp}`);
-    } else {
-      const sample = samples.find((item) => item.id === sampleId);
-      if (sample) setText(sample.text);
-    }
-    setFile(null);
-    setTab("text");
-    setResult(null);
-    setStampResult(null);
-    setError("");
-  };
-
   const checklistItems: ChecklistItem[] = !result
     ? []
     : result.checklist?.length
@@ -348,23 +361,8 @@ export default function CheckPage() {
         {tab === "text" && (
           <>
             <label className="label" htmlFor="poster-text">Poster text or link
-              <span className="helper">Lwazi retrieves links and checks the organisation’s verified sources. If a social post is private or blocked, paste its text or upload a screenshot.</span>
-              <span className="helper">Remove personal phone numbers before sharing. Lwazi does not need them.</span>
             </label>
             <textarea id="poster-text" className="textarea" value={text} onChange={(event) => setText(event.target.value)} placeholder="Paste the opportunity poster text here…" />
-            <div>
-              <p className="eyebrow">Try a fictional sample</p>
-              <div className="sample-grid">
-                {samples.map((sample) => (
-                  <button className="sample-button" key={sample.id} type="button" onClick={() => loadSample(sample.id)}>
-                    <span>{sample.label}</span><span className="call-link small">Use sample <ArrowUpRight size={13} aria-hidden="true" /></span>
-                  </button>
-                ))}
-                <button className="sample-button" type="button" onClick={() => loadSample("stamped")}>
-                  <span>Stamped bursary (demo)</span><span className="call-link small">Use stamp <ArrowUpRight size={13} aria-hidden="true" /></span>
-                </button>
-              </div>
-            </div>
           </>
         )}
 
@@ -419,53 +417,157 @@ export default function CheckPage() {
           )}
           {verifyResult && (
             <>
-              <div className={`res ${verifyResult.level === "verified" ? "ok" : verifyResult.level === "fake" ? "bad" : "mid"}`}>
-                <h2>{verifyResult.level === "verified" ? "Verified on the official site" : verifyResult.level === "fake" ? "Suspicious. Do not pursue" : verifyResult.level === "caution" ? "Be careful" : "Couldn't verify"}</h2>
-                <p>{verifyResult.reason}</p>
-              </div>
-              <ul className="list">{verifyResult.signals.map((signal) => <li key={signal.id}><AlertTriangle size={17} aria-hidden="true" /><span>{signal.label}</span></li>)}</ul>
-              <section>
-                <h3>Information extracted</h3>
-                <p><strong>{verifyResult.extracted.title || "No specific opportunity title found"}</strong></p>
-                {verifyResult.extracted.org && <p>Organisation: {verifyResult.extracted.org}</p>}
-                <p>Type: {verifyResult.extracted.kind}</p>
-                {verifyResult.extracted.closing && <p>Closing date: {verifyResult.extracted.closing}</p>}
-                {verifyResult.extracted.venue && <p>Location: {verifyResult.extracted.venue}</p>}
-                {verifyResult.extracted.requirements.length > 0 && <p>Requirements: {verifyResult.extracted.requirements.join(", ")}</p>}
-                {verifyResult.extracted.summary && <p>{verifyResult.extracted.summary}</p>}
-              </section>
-              {verifyResult.compare?.mismatches.length ? (
-                <div className="compare-table">
-                  {verifyResult.compare.mismatches.map((mismatch) => <div key={mismatch.field}><strong>{mismatch.field}</strong><span>Post: {mismatch.claimed}</span><span>Official: {mismatch.official}</span></div>)}
-                </div>
-              ) : null}
-              {verifyResult.sources.length > 0 && (
+              <div className={`verify-result-head verify-evidence-${verifyResult.level}`}>
                 <div>
-                  <h3>Sources retrieved</h3>
-                  <ul className="list">
-                    {verifyResult.sources.map((source) => (
-                      <li key={`${source.role}-${source.url}`}>
-                        <span><strong>{source.role === "official" ? "Official source" : "Submitted link"}:</strong> <a className="call-link" href={source.url} target="_blank" rel="noopener noreferrer">{source.url}</a><br /><span className="small muted">Retrieved {new Date(source.retrievedAt).toLocaleString("en-ZA")}</span></span>
+                  <strong className="verify-result-label">{resultAssessment[verifyResult.level].title}</strong>
+                  <p>{verifyResult.reason}</p>
+                </div>
+                <div className="verify-confidence" aria-label={`Evidence strength: ${resultAssessment[verifyResult.level].strength}`}>
+                  <span>Evidence</span>
+                  <strong>{resultAssessment[verifyResult.level].strength}</strong>
+                </div>
+              </div>
+              {verifyResult.signals.length > 0 && (
+                <section className="verify-signals">
+                  <h3>Safety signals</h3>
+                  <ul className="verify-signal-list">
+                    {verifyResult.signals.map((signal) => (
+                      <li className={`verify-signal verify-signal-${signal.severity}`} key={signal.id}>
+                        <AlertTriangle size={17} aria-hidden="true" />
+                        <span>{signal.label}</span>
                       </li>
                     ))}
                   </ul>
+                </section>
+              )}
+              <section className="verify-opportunity-card">
+                <div className="verify-opportunity-heading">
+                  <div>
+                    <span className="verify-org">{verifyResult.extracted.org || "Organisation not identified"}</span>
+                    <h3>{verifyResult.extracted.title || "Opportunity details"}</h3>
+                  </div>
+                  {verifyResult.extracted.kind !== "Other" && (
+                    <span className="verify-kind">{verifyResult.extracted.kind}</span>
+                  )}
                 </div>
+                <div className="verify-facts">
+                  {verifyResult.extracted.closing && (
+                    <div><span>Closing date</span><strong>{verifyResult.extracted.closing}</strong></div>
+                  )}
+                  {(verifyResult.extracted.venue || verifyResult.extracted.location) && (
+                    <div><span>Location</span><strong>{verifyResult.extracted.venue || verifyResult.extracted.location}</strong></div>
+                  )}
+                </div>
+                {verifyResult.extracted.requirements.length > 0 && (
+                  <div className="verify-requirement-block">
+                    <div className="verify-requirement-heading">
+                      <h4>Eligibility</h4>
+                      <span>{verifyResult.extracted.requirements.length} criteria</span>
+                    </div>
+                    <ul className="verify-requirements">
+                      {verifyResult.extracted.requirements.map((requirement, index) => {
+                        const parts = requirementParts(requirement);
+                        return (
+                          <li key={`${index}-${requirement}`}>
+                            <details className="verify-requirement">
+                              <summary>
+                                <strong>{parts.label}</strong>
+                                <span>Details</span>
+                              </summary>
+                              <p>{parts.detail}</p>
+                            </details>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+                {verifyResult.extracted.summary && (
+                  <details className="verify-description">
+                    <summary>View extracted overview</summary>
+                    <p>{verifyResult.extracted.summary}</p>
+                  </details>
+                )}
+              </section>
+              {verifyResult.compare?.mismatches.length ? (
+                <section className="verify-mismatches">
+                  <h3>Differences to review</h3>
+                  <div className="verify-mismatch-grid">
+                    {verifyResult.compare.mismatches.map((mismatch) => (
+                      <article className="verify-mismatch" key={mismatch.field}>
+                        <h4>{mismatch.field}</h4>
+                        <p><strong>Submitted</strong><span>{mismatch.claimed || "Not stated"}</span></p>
+                        <p><strong>Official source</strong><span>{mismatch.official || "Not stated"}</span></p>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+              {verifyResult.sources.length > 0 && (
+                <section className="verify-sources">
+                  <h3>Source trail</h3>
+                  <div className="verify-source-grid">
+                    {verifyResult.sources.map((source) => (
+                      <article className="verify-source-card" key={`${source.role}-${source.url}`}>
+                        <span className={`verify-source-role verify-source-role-${source.role}`}>{sourceRoleLabel[source.role]}</span>
+                        <strong className="verify-source-title">{source.title || source.domain}</strong>
+                        <a className="verify-source-link" href={source.url} target="_blank" rel="noopener noreferrer">
+                          {source.domain || source.url}<ArrowUpRight size={14} aria-hidden="true" />
+                        </a>
+                        <small>Retrieved {new Date(source.retrievedAt).toLocaleString("en-ZA")}</small>
+                        {source.redirects?.length ? (
+                          <details className="verify-redirects">
+                            <summary>Redirect trail</summary>
+                            <ol>{source.redirects.map((redirect) => <li key={redirect}>{redirect}</li>)}</ol>
+                          </details>
+                        ) : null}
+                      </article>
+                    ))}
+                  </div>
+                </section>
               )}
               {verifyResult.checksNotCompleted.length > 0 && (
-                <div>
-                  <h3>Checks not completed</h3>
-                  <ul className="list">{verifyResult.checksNotCompleted.map((item) => <li key={item}><span>{item}</span></li>)}</ul>
-                </div>
+                <details className="verify-incomplete">
+                  <summary>Checks not completed ({verifyResult.checksNotCompleted.length})</summary>
+                  <ul>{verifyResult.checksNotCompleted.map((item) => <li key={item}>{item}</li>)}</ul>
+                </details>
               )}
-              {verifyResult.sourceUrl && <p>Source: <a className="call-link" href={verifyResult.sourceUrl} target="_blank" rel="noopener noreferrer">{verifyResult.sourceUrl}</a></p>}
+              {verifyResult.sourceUrl && verifyResult.sources.length === 0 && (
+                <p className="verify-fallback-source">Source: <a className="call-link" href={verifyResult.sourceUrl} target="_blank" rel="noopener noreferrer">Open source</a></p>
+              )}
               {verifyResult.card && (
                 <div className="apply-cta">
                   <button className="button" type="button" onClick={() => {
                     const card = verifyResult.card!;
-                    if (!custom.some((item) => typeof item === "object" && item !== null && "id" in item && item.id === card.id)) setLegacy({ custom: [card, ...custom] });
-                    setNotice("Listing saved as Checked by you.");
-                  }}>Add to my listings</button>
-                  <button className="button button-secondary" type="button" onClick={() => window.dispatchEvent(new CustomEvent("lwazi-apply", { detail: { url: verifyResult.card!.applyUrl } }))}>Apply now</button>
+                    const checklistId = `verified-${card.id}`;
+                    if (!checklists.some((item) => item.id === checklistId)) {
+                      const kind = card.opportunityType.toLowerCase();
+                      addChecklist({
+                        id: checklistId,
+                        title: card.title,
+                        kind: kind === "bursary" || kind === "learnership" || kind === "internship" || kind === "job"
+                          ? kind
+                          : "study",
+                        organization: card.organisation,
+                        deadline: null,
+                        items: [
+                          { id: `${checklistId}-details`, label: "Review the verified opportunity details", done: false, kind: "step" },
+                          { id: `${checklistId}-documents`, label: "Gather the required documents", done: false, kind: "document" },
+                          { id: `${checklistId}-apply`, label: "Complete the application on the official site", done: false, kind: "step" },
+                        ],
+                        verdict: "verified",
+                        officialUrl: card.applyUrl,
+                        createdAt: new Date().toISOString(),
+                      });
+                    }
+                    setNotice("Added to My Applications.");
+                  }}>Add to My Applications</button>
+                  <button
+                    className="button button-secondary"
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent("lwazi-apply", { detail: { url: verifyResult.card!.applyUrl } }))}
+                  >Open official application</button>
+                  <p className="small">Opens in a new tab in this browser; Lwazi will not autofill or submit the form.</p>
                 </div>
               )}
             </>
@@ -528,14 +630,15 @@ export default function CheckPage() {
                 {!offline && <ChecklistView key={`${result.verdict}-${result.claims.employer ?? "opportunity"}`} items={checklistItems} onSave={(items) => saveResultChecklist(items, verifiedUrl)} />}
                 {!offline && checklistItems.length > 0 && (
                   <div className="apply-cta">
-                    <div><strong>Ready to take the next step?</strong><p>Lwazi will save your checklist and keep your preparation in Applications. You submit on the official provider page.</p></div>
-                    <button className="button" type="button" onClick={() => {
+                    <div><strong>Ready to take the next step?</strong><p>Lwazi saves your checklist, then opens the official application in a new tab in this browser. You complete and submit it there.</p></div>
+                    <button className="button" type="button" disabled={!verifiedUrl} onClick={() => {
                       saveResultChecklist(checklistItems, verifiedUrl);
                       if (verifiedUrl) window.dispatchEvent(new CustomEvent("lwazi-apply", { detail: { url: verifiedUrl } }));
                       router.push("/prepare/");
                     }}>
-                      Apply with Lwazi <ArrowRight size={17} aria-hidden="true" />
+                      Open official application <ArrowRight size={17} aria-hidden="true" />
                     </button>
+                    {!verifiedUrl && <p className="small" role="status">An official application URL is required.</p>}
                   </div>
                 )}
                 {verifiedUrl && !offline && <a className="button button-block" href={verifiedUrl} target="_blank" rel="noopener noreferrer">Open the official page <ArrowUpRight size={16} aria-hidden="true" /></a>}

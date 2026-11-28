@@ -7,7 +7,7 @@ export function toSavedVerdict(level: Level): Verdict {
   return 'needs_verification';
 }
 
-export function decide(sig: Signal[], ex: Extracted, cmp: Compare | null, modelScore: number | null): { level: Level; reason: string } {
+export function decide(sig: Signal[], ex: Extracted, cmp: Compare | null): { level: Level; reason: string } {
   const bad = sig.filter((s) => s.severity === 'bad').length;
   const warn = sig.filter((s) => s.severity === 'warn').length;
 
@@ -22,6 +22,6 @@ export function decide(sig: Signal[], ex: Extracted, cmp: Compare | null, modelS
     return { level: 'verified', reason: 'We found this on the official website and the details match.' };
   }
   if (bad >= 2) return { level: 'caution', reason: 'Multiple serious warning signs were found. Do not proceed until the organisation is independently confirmed.' };
-  if (bad > 0 || warn >= 2 || (modelScore !== null && modelScore >= 0.5)) return { level: 'caution', reason: 'We could not find this on an official website, and there are warning signs. Pursue with caution.' };
-  return { level: 'unverified', reason: "We could not find an official source for this. That does not prove it is fake. Check the funder's own website." };
+  if (bad > 0 || warn >= 2) return { level: 'caution', reason: 'We could not find this on an official website, and there are warning signs. Pursue with caution.' };
+  return { level: 'unverified', reason: 'We could not confirm this specific opportunity on an official organiser page. That does not prove it is fake; check directly with the funder.' };
 }

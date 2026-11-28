@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findSubmittedOfficialPage, hasSpecificOpportunityEvidence, inferOpportunityTitle } from './evidence.ts';
+import { FUNDERS } from './registry.ts';
 import { normalizeHttpUrl, validateRemoteUrl } from './safe-url.ts';
 import { decide, toSavedVerdict } from './verdict.ts';
 import { checkSafeBrowsing, safeBrowsingSignal } from './safeBrowsing.ts';
@@ -53,6 +54,18 @@ test('a submitted official opportunity page is used, but an imitation domain is 
   );
 });
 
+test('StudyTrust can confirm a Standard Bank listing with specific opportunity details', () => {
+  const funder = FUNDERS.find((item) => item.id === 'standard-bank');
+  assert.ok(funder);
+  const opportunity = extracted('Standard Bank Group Bursary', { org: 'Standard Bank Group', kind: 'Bursary' });
+  const page = {
+    url: 'https://studytrust.org.za/standardbank/',
+    title: 'Standard Bank Group Bursary',
+    text: 'The Standard Bank Group Bursary Programme supports undergraduate and postgraduate studies. Minimum selection criteria apply. Applications close on 30 September.',
+  };
+  assert.equal(findSubmittedOfficialPage([page], funder, opportunity), page);
+});
+
 test('local title extraction skips OCR wrappers and sample disclaimers', () => {
   assert.equal(
     inferOpportunityTitle('OCR POSTER TEXT:\nSAMPLE ONLY - NOT A REAL OPPORTUNITY\nTest Senior Data Analyst\nClosing date: 30 June 2026'),
@@ -64,7 +77,7 @@ test('local title extraction skips OCR wrappers and sample disclaimers', () => {
 test('a single warning is not classified or saved as suspicious', () => {
   const claims = extracted('Community bursary', { emails: ['apply@gmail.com'] });
   const signals = [{ id: 'freemail', severity: 'warn', label: 'Confirm the free email on the official site.' }];
-  const result = decide(signals, claims, null, null);
+  const result = decide(signals, claims, null);
   assert.equal(result.level, 'unverified');
   assert.equal(toSavedVerdict(result.level), 'needs_verification');
   assert.equal(toSavedVerdict('fake'), 'confirmed_scam');
@@ -99,9 +112,13 @@ test('unknown official fee policy is not proof of fraud', () => {
       applyUrl: '',
       mismatches: [],
     },
-    null,
   );
   assert.notEqual(result.level, 'fake');
+});
+
+test('a result without official-source evidence stays unverified based on evidence alone', () => {
+  const result = decide([], extracted('Standard Bank bursary'), null);
+  assert.equal(result.level, 'unverified');
 });
 
 test('remote retrieval rejects loopback, private destinations and unsupported ports', async () => {
@@ -111,6 +128,11 @@ test('remote retrieval rejects loopback, private destinations and unsupported po
   assert.equal(await validateRemoteUrl('http://127.0.0.1'), null);
   assert.equal(await validateRemoteUrl('http://[::1]'), null);
   assert.equal(await validateRemoteUrl('http://192.168.1.1'), null);
+  assert.equal(await validateRemoteUrl('http://100.64.0.1'), null);
+  assert.equal(await validateRemoteUrl('http://[fe80::1]'), null);
+  assert.equal(await validateRemoteUrl('http://[ff02::1]'), null);
+  assert.equal(await validateRemoteUrl('http://[2001:db8::1]'), null);
+  assert.equal(await validateRemoteUrl('http://[3fff::1]'), null);
   assert.equal(await validateRemoteUrl('https://example.com:8080'), null);
   assert.equal(await validateRemoteUrl('file:///C:/Windows/win.ini'), null);
 });

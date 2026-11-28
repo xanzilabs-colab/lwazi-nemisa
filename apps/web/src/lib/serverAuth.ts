@@ -6,7 +6,9 @@ export async function authenticateRequest(req: Request) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!token || !url || !key) return null;
 
-  const client = createClient(url, key);
+  const client = createClient(url, key, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) return null;
   return { client, user: data.user, token };

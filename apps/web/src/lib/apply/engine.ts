@@ -7,6 +7,7 @@ import { flatten } from './types';
 import type { DocKey, Profile, Recipe } from './types';
 import { RECIPES } from './recipes';
 import { validateRemoteUrl } from '../verify/safe-url';
+import { createDnsPinnedProxy } from './outboundProxy';
 
 const NEXT_RE = /^\s*(next|continue|proceed|save\s*(&|and)\s*continue|go to next|start( application)?|begin|get started)\b/i;
 const HARD_FINAL = /submit|finish|complete|confirm|send|declare|pay\b/i;
@@ -57,7 +58,7 @@ async function missingRequiredFields(page: Page): Promise<{ label: string; docum
     }));
 }
 
-async function launch(userId: string) {
+async function launch(userId: string, proxyUrl: string) {
   const safeUserId = userId.replace(/[^a-zA-Z0-9-]/g, '');
   const dir = path.join(process.cwd(), '.lwazi-browser', safeUserId);
   const headlessTest = process.env.NODE_ENV === 'test' && process.env.LWAZI_APPLY_HEADLESS === 'true';
@@ -65,7 +66,8 @@ async function launch(userId: string) {
     headless: headlessTest,
     viewport: headlessTest ? { width: 1280, height: 900 } : null as never,
     slowMo: headlessTest ? 0 : Number(process.env.APPLY_SLOWMO || 150),
-    args: headlessTest ? [] : ['--start-maximized'],
+    proxy: { server: proxyUrl, bypass: 'localhost,127.0.0.1,::1' },
+    args: headlessTest ? [] : ['--start-maximized', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
   };
   try { return await chromium.launchPersistentContext(dir, { ...opts, channel: 'chrome' }); }
   catch { return await chromium.launchPersistentContext(dir, opts); }
@@ -81,10 +83,22 @@ export async function runApply(id: string, o: {
   userId: string;
   localDemoOrigin?: string;
 }) {
+  let proxy: Awaited<ReturnType<typeof createDnsPinnedProxy>> | undefined;
+  let ctx: Awaited<ReturnType<typeof launch>> | undefined;
   try {
-    upd(id, { status: 'running', msg: 'Opening the official site', step: 'Opening', organization: o.organization, title: o.title });
-    const ctx = await launch(o.userId);
+    upd(id, { status: 'running', msg: 'Starting the secure browser', step: 'Starting browser', organization: o.organization, title: o.title });
+    proxy = await createDnsPinnedProxy();
+    upd(id, { msg: 'Launching the application browser', step: 'Launching browser' });
+    ctx = await launch(o.userId, proxy.url);
+    ctx.once('close', () => {
+      void proxy?.close().catch((error: unknown) =>
+        console.error('[apply] Could not close the private browser proxy:', error instanceof Error ? error.message : 'Unknown error'),
+      );
+    });
     contexts.set(id, ctx);
+    ctx.setDefaultTimeout(process.env.NODE_ENV === 'test' ? 5000 : 12000);
+    ctx.setDefaultNavigationTimeout(30000);
+    upd(id, { msg: 'Preparing the browser connection', step: 'Preparing browser' });
     await ctx.route('**/*', async (route) => {
       const requestUrl = route.request().url();
       if (/^(data|blob|about):/i.test(requestUrl)) {
@@ -113,7 +127,11 @@ export async function runApply(id: string, o: {
         upd(id, { msg: 'Following an application tab opened by the website' });
       }
     });
-    await page.goto(o.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    upd(id, { msg: 'Connecting to the official website', step: 'Opening website' });
+    await page.goto(o.url, { waitUntil: 'commit', timeout: 30000 });
+    upd(id, { msg: 'Waiting for the application page to become available', step: 'Loading website' });
+    await page.locator('body').waitFor({ state: 'visible', timeout: 30000 });
+    upd(id, { msg: 'Reading the application page', step: 'Reading page' });
 
     const flat = flatten(o.profile);
     const hostName = new URL(o.url).hostname;
@@ -129,7 +147,13 @@ export async function runApply(id: string, o: {
       const step = recipe?.steps[stepNo];
       if (step) {
         upd(id, { msg: step.name, step: step.name });
-        for (const f of step.fields ?? []) { try { await fillField(page, f, flat); } catch { upd(id, { msg: 'Could not fill "' + (f.label || f.selector) + '"' }); } }
+        for (const f of step.fields ?? []) {
+          upd(id, { msg: `Filling ${f.label || f.selector || f.value}` });
+          try { await fillField(page, f, flat); }
+          catch (error) {
+            upd(id, { msg: `Could not fill "${f.label || f.selector}": ${error instanceof Error ? error.message : 'Unknown error'}` });
+          }
+        }
         for (const u of step.uploads ?? []) {
           if (!await upload(page, u, o.docs, id)) missingDocuments.add(u.doc);
         }
@@ -197,10 +221,17 @@ export async function runApply(id: string, o: {
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : 'Application assistant failed';
     const wasCancelled = cancelled(id) || message === 'Cancelled';
-    upd(id, { status: wasCancelled ? 'cancelled' : 'error', msg: wasCancelled ? 'Cancelled by user.' : message });
-    if (wasCancelled) {
-      const ctx = contexts.get(id) as { close?: () => Promise<void> } | undefined;
-      await ctx?.close?.().catch(() => {});
-    }
+    upd(id, {
+      status: wasCancelled ? 'cancelled' : 'error',
+      msg: wasCancelled ? 'Cancelled by user.' : message,
+      step: wasCancelled ? 'Cancelled' : 'Could not open website',
+    });
+    await ctx?.close().catch((closeError: unknown) =>
+      console.error('[apply] Could not close the application browser:', closeError instanceof Error ? closeError.message : 'Unknown error'),
+    );
+    await proxy?.close().catch((closeError: unknown) =>
+      console.error('[apply] Could not close the private browser proxy:', closeError instanceof Error ? closeError.message : 'Unknown error'),
+    );
+    contexts.delete(id);
   }
 }
