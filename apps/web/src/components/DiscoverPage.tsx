@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import type { SavedChecklist } from "@/lib/types";
-import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import { getSupabaseClient } from "@/lib/supabase";
 import { useVulaStore } from "@/lib/store";
-import { demoListings, getListingCover, isListing, type Listing } from "@/lib/opportunities";
+import { demoListings, getListingCover, type Listing } from "@/lib/opportunities";
 import { dateAfterDays } from "@/lib/dates";
 import { useReferenceDate } from "@/lib/use-reference-date";
 import { Logo } from "@/components/Logo";
@@ -98,9 +98,7 @@ function checklistKind(kind: string): SavedChecklist["kind"] {
 
 export function DiscoverPage() {
   const router = useRouter();
-  const [listings, setListings] = useState<Listing[]>(demoListings);
-  const [loading, setLoading] = useState(isSupabaseConfigured);
-  const [listingError, setListingError] = useState(isSupabaseConfigured() ? "" : "Opportunity listings are unavailable until cloud data is configured.");
+  const listings = demoListings;
   const referenceDate = useReferenceDate();
   const [account, setAccount] = useState<{ name: string; email: string; signedIn: boolean }>({
     name: "",
@@ -117,40 +115,6 @@ export function DiscoverPage() {
   const addChecklist = useVulaStore((state) => state.addChecklist);
   const checklists = useVulaStore((state) => state.checklists);
   const saver = useVulaStore((state) => state.saver);
-
-  useEffect(() => {
-    let active = true;
-    const client = getSupabaseClient();
-    if (!client) return () => { active = false; };
-
-    void (async () => {
-      try {
-        const { data, error } = await client
-          .from("verified_listings")
-          .select("id,name,domain,title,blurb,deadline,kind,apply_url,source_url,requirements,created_at")
-          .order("created_at", { ascending: false })
-          .limit(50);
-        if (!active) return;
-        if (error) {
-          setListingError(`Could not load current opportunity listings: ${error.message}`);
-          setLoading(false);
-          return;
-        }
-        const rows = (data ?? []).filter(isListing).filter((listing) =>
-          listing.id !== "demo-mock-funder" &&
-          (daysUntil(listing.deadline) === null || (daysUntil(listing.deadline) ?? -1) >= 0)
-        );
-        setListings([...demoListings, ...rows]);
-        setLoading(false);
-      } catch (error: unknown) {
-        if (!active) return;
-        setListingError(error instanceof Error ? error.message : "Could not load current opportunity listings.");
-        setLoading(false);
-      }
-    })();
-
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     const client = getSupabaseClient();
@@ -226,7 +190,11 @@ export function DiscoverPage() {
     .filter((item) => item.deadline && item.deadline.days <= 14)
     .sort((left, right) => (left.deadline?.days ?? 0) - (right.deadline?.days ?? 0))
     .slice(0, 3);
-  const closingWithinWeek = referenceListings.filter((listing) => {
+  const closingWithinWeek = typedListings.filter((listing) => {
+    const days = listingDaysUntil(listing);
+    return days !== null && days >= 0 && days <= 7;
+  }).length;
+  const closingSoonCount = referenceListings.filter((listing) => {
     const days = listingDaysUntil(listing);
     return days !== null && days >= 0 && days <= 7;
   }).length;
@@ -399,10 +367,10 @@ export function DiscoverPage() {
               <h1>Good morning, {firstName}</h1>
               <p className="hero-sub">Verified bursaries and learnerships for South African youth, checked before you apply.</p>
               <div className="hero-stats">
-                <div><b>{referenceListings.length}</b><span>Open now</span></div>
+                <div><b>{typedListings.length}</b><span>Open now</span></div>
                 <div><b>{closingWithinWeek}</b><span>Closing this week</span></div>
               </div>
-              <div className="soon"><ClockIcon /> Closing soon: {closingWithinWeek}</div>
+              <div className="soon"><ClockIcon /> Closing soon: {closingSoonCount}</div>
               {/* wrapper keeps the HTML's `main:has(>.pad>.seg)` grid rules (HTML mobile markup) from matching this page */}
               <div className="mobile-seg">
                 <div className="seg" aria-label="Opportunity type">
@@ -425,10 +393,8 @@ export function DiscoverPage() {
             </div>
 
             {filter !== "All" && <div className="dflt"><span>Showing <b>{filter}</b>: {filtered.length} of {typedListings.length}</span><button type="button" onClick={() => setFilter("All")}>Show all</button></div>}
-            {listingError && <div className="message message-warning" role="status">{listingError}</div>}
             {notice && <div className="message" role="status">{notice}</div>}
-            {loading && filtered.length === 0 && <div className="emp"><h3>Loading provider listings…</h3></div>}
-            {!loading && !listingError && filtered.length === 0 && (
+            {filtered.length === 0 && (
               <div className="emp">
                 <div className="ic"><DoorIcon size={32} /></div>
                 <h3>No current listings to show</h3>

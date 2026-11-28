@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Download, Trash2, Upload } from "lucide-react";
+import { ArrowRight, Download, Trash2, Upload } from "lucide-react";
 import { getAppData, useVulaStore } from "@/lib/store";
 import { clearLocalData } from "@/lib/storage";
 import { languages } from "@/lib/strings";
@@ -12,22 +12,7 @@ import { AccountAccess } from "@/components/AccountAccess";
 import { PushNotificationsCard } from "@/components/PushNotificationsCard";
 import { PageHero } from "@/components/PageHero";
 
-const LNG = ["Afrikaans", "English", "isiNdebele", "isiXhosa", "isiZulu", "Sepedi", "Sesotho", "Setswana", "siSwati", "Tshivenda", "Xitsonga"];
-const SG: [string, string[]][] = [
-  ["Languages", [...LNG.flatMap((l) => [`${l} (Home Language)`, `${l} (First Additional Language)`]), "South African Sign Language (Home Language)"]],
-  ["Mathematics", ["Mathematics", "Mathematical Literacy", "Technical Mathematics"]],
-  ["Compulsory", ["Life Orientation"]],
-  ["Sciences", ["Physical Sciences", "Life Sciences", "Technical Sciences", "Geography", "Agricultural Sciences", "Marine Sciences"]],
-  ["Business and services", ["Accounting", "Business Studies", "Economics", "Consumer Studies", "Hospitality Studies", "Tourism", "Maritime Economics"]],
-  ["Technology", ["Computer Applications Technology (CAT)", "Information Technology (IT)", "Engineering Graphics and Design (EGD)", "Civil Technology", "Electrical Technology", "Mechanical Technology", "Agricultural Technology", "Agricultural Management Practices"]],
-  ["Arts and humanities", ["History", "Religion Studies", "Dramatic Arts", "Music", "Visual Arts", "Design", "Dance Studies", "Equine Studies"]],
-];
-const ALL_SUBJECTS = SG.flatMap(([, list]) => list);
-const DEFS = ["Mathematics", "English (Home Language)", "Physical Sciences", "Life Orientation", "", "Accounting", "Life Sciences"];
-const FIELDS = ["Engineering", "Teaching and education", "Finance and accounting", "IT and computer science", "Science and research", "Health and medicine", "Business and management", "Law", "Agriculture", "Construction and built environment", "Trades and artisan", "Hospitality and tourism", "Arts and design", "Social work and community", "Energy and mining"];
 const GOALS = ["Get a degree", "Learn a trade", "Get my first job", "Become a teacher", "Study abroad", "Start a business", "Work in tech", "Work in healthcare"];
-
-type Row = { n: string; m: string };
 
 async function authHeaders(): Promise<Record<string, string>> {
   const client = getSupabaseClient();
@@ -37,30 +22,12 @@ async function authHeaders(): Promise<Record<string, string>> {
 }
 
 export default function SettingsPage() {
-  const { settings, setSettings, goals, setGoals, ap, setApplicationProfile, profile, setProfile, saver, ts, hc, rm, setLegacy, hydrated } = useVulaStore();
+  const { settings, setSettings, goals, setGoals, ap, profile, saver, ts, hc, rm, setLegacy } = useVulaStore();
   const [notice, setNotice] = useState("");
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupNotice, setBackupNotice] = useState("");
   const [vault, setVault] = useState<Record<string, { name: string; size: number }>>({});
   const [showDev, setShowDev] = useState(false);
-  const [rows, setRows] = useState<Row[]>(DEFS.map((n) => ({ n, m: "" })));
-  const [flds, setFlds] = useState<string[]>([]);
-  const [marksNote, setMarksNote] = useState("");
-  const seeded = useRef(false);
-
-  // Fill the marks form from the saved profile once the store is ready
-  useEffect(() => {
-    if (!hydrated || seeded.current) return;
-    const timer = window.setTimeout(() => {
-      seeded.current = true;
-      const saved = Object.entries(profile.marks ?? {});
-      if (saved.length) setRows(saved.map(([n, m]) => ({ n, m: String(m) })));
-      const f = typeof ap.preferredStudyFields === "string" ? ap.preferredStudyFields : "";
-      setFlds(f.split(",").map((item) => item.trim()).filter((item) => FIELDS.includes(item)));
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [hydrated, profile.marks, ap.preferredStudyFields]);
-
   // Developer-only sections: visible in development or with ?dev=1 in the URL
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -101,33 +68,6 @@ export default function SettingsPage() {
   const avatarInitials = profileName === "Set up your profile"
     ? "L"
     : profileName.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
-
-  const graded = rows.filter((r) => r.n && r.m !== "" && !/Life Orientation/.test(r.n)).map((r) => Number(r.m));
-  const average = graded.length ? Math.round(graded.reduce((a, b) => a + b, 0) / graded.length) : null;
-
-  const setRow = (index: number, patch: Partial<Row>) => setRows((current) => current.map((r, i) => (i === index ? { ...r, ...patch } : r)));
-  const bump = (index: number, delta: number) => {
-    const current = Number(rows[index]?.m) || 0;
-    setRow(index, { m: String(Math.max(0, Math.min(100, current + delta))) });
-  };
-
-  const saveMarks = () => {
-    const marks: Record<string, number> = {};
-    for (const r of rows) if (r.n && r.m !== "") marks[r.n] = Number(r.m);
-    if (!Object.keys(marks).length) {
-      setMarksNote("Add at least one mark first.");
-      return;
-    }
-    setProfile({ ...profile, marks });
-    setApplicationProfile({ ...ap, preferredStudyFields: flds.join(", ") });
-    setMarksNote("Marks saved. Matches use these as an estimate.");
-  };
-
-  const clearMarks = () => {
-    setRows(DEFS.map((n) => ({ n, m: "" })));
-    setProfile({ ...profile, marks: {} });
-    setMarksNote("Marks cleared.");
-  };
 
   const clearDeviceData = async () => {
     if (!window.confirm("Clear the profile, saved checks, and checklists from this device? Supabase cloud rows remain associated with your account.")) return;
@@ -199,7 +139,7 @@ export default function SettingsPage() {
 
   return (
     <section className="stack settings-page">
-      <PageHero title="My profile" sub="Your marks, goals and settings, kept private to your account." />
+      <PageHero title="My profile" sub="Your goals and settings, kept private to your account." />
 
       <Link className="card profile-summary profile-menu-entry" href="/profile/personal-information/">
         <span className="profile-avatar" aria-hidden="true">{avatarInitials}</span>
@@ -214,45 +154,6 @@ export default function SettingsPage() {
       </Link>
 
       <AccountAccess id="account" />
-
-      <section className="card" id="marks">
-        <div><h2>My marks <span className="helper">(optional)</span></h2><p className="small muted">Percentages for your final or latest results. Stays on this device until you sign in.</p></div>
-        <div className="pf">
-          {rows.map((row, i) => (
-            <div className="sjr" key={i}>
-              <select aria-label={`Subject ${i + 1}`} value={row.n} onChange={(event) => setRow(i, { n: event.target.value })}>
-                <option value="">Choose subject</option>
-                {row.n && !ALL_SUBJECTS.includes(row.n) && <option value={row.n}>{row.n}</option>}
-                {SG.map(([group, list]) => (
-                  <optgroup label={group} key={group}>{list.map((name) => <option key={name} value={name}>{name}</option>)}</optgroup>
-                ))}
-              </select>
-              <div className="sjl">
-                <div className="stp">
-                  <button type="button" aria-label="Lower mark" onClick={() => bump(i, -1)}>−</button>
-                  <input type="number" min={0} max={100} inputMode="numeric" placeholder="--" aria-label={`Mark for ${row.n || `subject ${i + 1}`}`} value={row.m}
-                    onChange={(event) => setRow(i, { m: event.target.value === "" ? "" : String(Math.max(0, Math.min(100, Math.round(Number(event.target.value))))) })} />
-                  <button type="button" aria-label="Raise mark" onClick={() => bump(i, 1)}>+</button>
-                  <i>%</i>
-                </div>
-                {i >= 7 && <button className="sjx" type="button" onClick={() => setRows((current) => current.filter((_, index) => index !== i))}>Remove</button>}
-              </div>
-            </div>
-          ))}
-          <button className="addsj" type="button" onClick={() => setRows((current) => [...current, { n: "", m: "" }])}>+ Add a subject</button>
-          <div className="avg">{average === null ? "Your average will show here" : <>Your average: <b>{average}%</b> <small>(without Life Orientation)</small></>}</div>
-          <div className="fh">Fields I like <small>(pick any)</small></div>
-          <div className="fl">
-            {FIELDS.map((field) => {
-              const on = flds.includes(field);
-              return <button type="button" key={field} className={on ? "on" : ""} aria-pressed={on} onClick={() => setFlds((current) => on ? current.filter((item) => item !== field) : [...current, field])}>{field}</button>;
-            })}
-          </div>
-          <button className="button" type="button" onClick={saveMarks}><Check size={16} aria-hidden="true" /> Save my marks</button>
-          <button className="link-button" type="button" onClick={clearMarks}>Clear my marks</button>
-          {marksNote && <p className="message" role="status">{marksNote}</p>}
-        </div>
-      </section>
 
       <section className="card">
         <h2>My goals</h2>

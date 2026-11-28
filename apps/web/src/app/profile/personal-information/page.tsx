@@ -49,6 +49,24 @@ const STEPS = [
   { id: "documents", label: "Documents" },
 ] as const;
 
+const LANGUAGES = ["Afrikaans", "English", "isiNdebele", "isiXhosa", "isiZulu", "Sepedi", "Sesotho", "Setswana", "siSwati", "Tshivenda", "Xitsonga"];
+const SUBJECT_GROUPS: [string, string[]][] = [
+  ["Languages", [...LANGUAGES.flatMap((language) => [`${language} (Home Language)`, `${language} (First Additional Language)`]), "South African Sign Language (Home Language)"]],
+  ["Mathematics", ["Mathematics", "Mathematical Literacy", "Technical Mathematics"]],
+  ["Compulsory", ["Life Orientation"]],
+  ["Sciences", ["Physical Sciences", "Life Sciences", "Technical Sciences", "Geography", "Agricultural Sciences", "Marine Sciences"]],
+  ["Business and services", ["Accounting", "Business Studies", "Economics", "Consumer Studies", "Hospitality Studies", "Tourism", "Maritime Economics"]],
+  ["Technology", ["Computer Applications Technology (CAT)", "Information Technology (IT)", "Engineering Graphics and Design (EGD)", "Civil Technology", "Electrical Technology", "Mechanical Technology", "Agricultural Technology", "Agricultural Management Practices"]],
+  ["Arts and humanities", ["History", "Religion Studies", "Dramatic Arts", "Music", "Visual Arts", "Design", "Dance Studies", "Equine Studies"]],
+];
+const ALL_SUBJECTS = SUBJECT_GROUPS.flatMap(([, subjects]) => subjects);
+const STUDY_FIELDS = ["Engineering", "Teaching and education", "Finance and accounting", "IT and computer science", "Science and research", "Health and medicine", "Business and management", "Law", "Agriculture", "Construction and built environment", "Trades and artisan", "Hospitality and tourism", "Arts and design", "Social work and community", "Energy and mining"];
+
+function customStudyFieldText(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.split(",").map((field) => field.trim()).filter((field) => field && !STUDY_FIELDS.includes(field)).join(", ");
+}
+
 const EMPTY_GUARDIAN: GuardianProfile = {
   fullName: "", relationship: "", phone: "", altPhone: "", email: "",
   idNumber: "", address: "", employmentStatus: "", occupation: "",
@@ -110,6 +128,7 @@ export default function PersonalInformationPage() {
   const { profile, setApplicationProfile, setProfile, hydrated } = useVulaStore();
   const [form, setForm] = useState<ApplicationProfile>({});
   const [marks, setMarks] = useState<{ subject: string; mark: string }[]>([]);
+  const [customStudyFieldsDraft, setCustomStudyFieldsDraft] = useState("");
   const [documents, setDocuments] = useState<Record<string, DocumentInfo>>({});
   const [signedIn, setSignedIn] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -164,6 +183,7 @@ export default function PersonalInformationPage() {
             province: data.applicationProfile?.province || data.province || "",
           });
           setForm(saved);
+          setCustomStudyFieldsDraft(customStudyFieldText(saved.preferredStudyFields));
           initialProfile.current = saved;
           const savedMarks = data.marks ?? {};
           setMarks(Object.entries(savedMarks).map(([subject, mark]) => ({ subject, mark: String(mark) })));
@@ -183,6 +203,7 @@ export default function PersonalInformationPage() {
           const localProfile = profileWithLegacyGuardians(currentState.ap);
           const localMarks = currentState.profile.marks ?? {};
           setForm(localProfile);
+          setCustomStudyFieldsDraft(customStudyFieldText(localProfile.preferredStudyFields));
           initialProfile.current = localProfile;
           setMarks(Object.entries(localMarks).map(([subject, mark]) => ({ subject, mark: String(mark) })));
           initialMarks.current = localMarks;
@@ -201,6 +222,24 @@ export default function PersonalInformationPage() {
   const setField = (key: string, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
   };
+
+  const setMark = (index: number, patch: Partial<(typeof marks)[number]>) => {
+    setMarks((current) => current.map((row, rowIndex) => rowIndex === index ? { ...row, ...patch } : row));
+  };
+
+  const adjustMark = (index: number, delta: number) => {
+    const currentMark = Number(marks[index]?.mark) || 0;
+    setMark(index, { mark: String(Math.max(0, Math.min(100, currentMark + delta))) });
+  };
+
+  const gradedMarks = marks
+    .filter((row) => row.subject && row.mark !== "" && !/Life Orientation/.test(row.subject))
+    .map((row) => Number(row.mark));
+  const average = gradedMarks.length ? Math.round(gradedMarks.reduce((sum, mark) => sum + mark, 0) / gradedMarks.length) : null;
+  const preferredFields = typeof form.preferredStudyFields === "string"
+    ? form.preferredStudyFields.split(",").map((field) => field.trim()).filter(Boolean)
+    : [];
+  const selectedStudyFields = preferredFields.filter((field) => STUDY_FIELDS.includes(field));
 
   const goTo = (next: number) => {
     setStep(Math.max(0, Math.min(STEPS.length - 1, next)));
@@ -600,20 +639,31 @@ export default function PersonalInformationPage() {
             {textField("highestQualification", "Highest qualification")}
           </div>
           <div className="academic-marks">
-            <div className="row row-between wrap"><h3>Subjects and marks</h3>
-              <button className="button button-secondary button-small" type="button" onClick={() => setMarks((current) => [...current, { subject: "", mark: "" }])}><Plus size={15} aria-hidden="true" /> Add subject</button>
-            </div>
+            <div className="row row-between wrap"><h3>Subjects and marks</h3></div>
+            <p className="small muted">Add your latest results. Marks are saved with your profile.</p>
             {marks.map((row, index) => (
-              <div className="marks-row" key={`mark-${index}`}>
-                <label className="label" htmlFor={`subject-${index}`}>Subject
-                  <input id={`subject-${index}`} className="field" value={row.subject} onChange={(event) => setMarks((current) => current.map((item, rowIndex) => rowIndex === index ? { ...item, subject: event.target.value } : item))} />
-                </label>
-                <label className="label" htmlFor={`mark-${index}`}>Mark (%)
-                  <input id={`mark-${index}`} className="field" type="number" min="0" max="100" step="0.1" value={row.mark} onChange={(event) => setMarks((current) => current.map((item, rowIndex) => rowIndex === index ? { ...item, mark: event.target.value } : item))} />
-                </label>
-                <button className="icon-button" type="button" aria-label={`Remove ${row.subject || "subject"} mark`} onClick={() => setMarks((current) => current.filter((_, rowIndex) => rowIndex !== index))}><Trash2 size={16} aria-hidden="true" /></button>
+              <div className="sjr" key={`mark-${index}`}>
+                <select aria-label={`Subject ${index + 1}`} value={row.subject} onChange={(event) => setMark(index, { subject: event.target.value })}>
+                  <option value="">Choose subject</option>
+                  {row.subject && !ALL_SUBJECTS.includes(row.subject) && <option value={row.subject}>{row.subject}</option>}
+                  {SUBJECT_GROUPS.map(([group, subjects]) => (
+                    <optgroup label={group} key={group}>{subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}</optgroup>
+                  ))}
+                </select>
+                <div className="sjl">
+                  <div className="stp">
+                    <button type="button" aria-label="Lower mark" onClick={() => adjustMark(index, -1)}>−</button>
+                    <input type="number" min={0} max={100} step={1} inputMode="numeric" placeholder="--" aria-label={`Mark for ${row.subject || `subject ${index + 1}`}`} value={row.mark}
+                      onChange={(event) => setMark(index, { mark: event.target.value === "" ? "" : String(Math.max(0, Math.min(100, Math.round(Number(event.target.value))))) })} />
+                    <button type="button" aria-label="Raise mark" onClick={() => adjustMark(index, 1)}>+</button>
+                    <i>%</i>
+                  </div>
+                  <button className="sjx" type="button" onClick={() => setMarks((current) => current.filter((_, rowIndex) => rowIndex !== index))}>Remove</button>
+                </div>
               </div>
             ))}
+            <button className="addsj" type="button" onClick={() => setMarks((current) => [...current, { subject: "", mark: "" }])}>+ Add a subject</button>
+            <div className="avg">{average === null ? "Your average will show here" : <>Your average: <b>{average}%</b> <small>(without Life Orientation)</small></>}</div>
             {marks.length === 0 && <p className="empty-state">No subjects yet.</p>}
           </div>
           <details className="fold-inline">
@@ -621,12 +671,31 @@ export default function PersonalInformationPage() {
             <div className="field-grid">
               {textField("employmentStatus", "Employment status")}
               {textField("careerInterests", "Career interests")}
-              {textField("preferredStudyFields", "Preferred study fields")}
               {textField("skills", "Skills")}
               <label className="label" htmlFor="personal-workExperience">Work experience
                 <textarea id="personal-workExperience" className="textarea personal-textarea" value={typeof form.workExperience === "string" ? form.workExperience : ""} onChange={(event) => setField("workExperience", event.target.value)} />
               </label>
             </div>
+            <div className="fh">Fields I like <small>(pick any)</small></div>
+            <div className="fl">
+              {STUDY_FIELDS.map((field) => {
+                const selected = selectedStudyFields.includes(field);
+                return <button type="button" key={field} className={selected ? "on" : ""} aria-pressed={selected} onClick={() => {
+                  const nextSelected = selected
+                    ? selectedStudyFields.filter((item) => item !== field)
+                    : [...selectedStudyFields, field];
+                  const customFields = customStudyFieldsDraft.split(",").map((item) => item.trim()).filter((item) => item && !STUDY_FIELDS.includes(item));
+                  setField("preferredStudyFields", [...nextSelected, ...customFields].join(", "));
+                }}>{field}</button>;
+              })}
+            </div>
+            <label className="label" htmlFor="personal-customStudyFields">Other preferred fields
+              <input id="personal-customStudyFields" className="field" value={customStudyFieldsDraft} onChange={(event) => {
+                setCustomStudyFieldsDraft(event.target.value);
+                const nextCustom = event.target.value.split(",").map((field) => field.trim()).filter((field) => field && !STUDY_FIELDS.includes(field));
+                setField("preferredStudyFields", [...selectedStudyFields, ...nextCustom].join(", "));
+              }} />
+            </label>
           </details>
         </section>
       )}

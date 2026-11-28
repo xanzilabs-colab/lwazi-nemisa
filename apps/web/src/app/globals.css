@@ -525,7 +525,7 @@ textarea{border-radius:12px}
  .dsec h3{margin:0;font:800 21px/1.2 system-ui;letter-spacing:-.025em;color:#173f70}
  .dcount{min-width:26px;height:26px;padding:0 8px;border-radius:99px;display:inline-grid;place-items:center;background:#173f70;color:#fff;font-size:12.5px;font-weight:800}
  .dsec small{margin-left:auto;font-size:13px;color:#7a899c}
- .dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 22px;align-items:start}
+ .dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 22px;align-items:start}.dgrid>.card{order:initial!important}
  :is(.desktop-center,.citizen-content) .dgrid>.card{display:block;margin:0;border:1px solid #e1e8f0;border-radius:20px;background:#fff;box-shadow:0 1px 2px #0e2a5c0a,0 12px 26px -20px #0e2a5c59;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
  :is(.desktop-center,.citizen-content) .dhome .fine{max-width:none}
 
@@ -970,7 +970,6 @@ html.lwazi-reduce-motion,html.lwazi-reduce-motion *,html.lwazi-reduce-motion *::
 .personal-textarea{min-height:100px}
 .guardian-card{display:flex;flex-direction:column;gap:12px;padding:15px;border:1px solid var(--line);border-radius:12px;background:#f5f7f9}
 .guardian-card h3,.academic-marks h3{margin:0;font-size:17px}.academic-marks{display:flex;flex-direction:column;gap:10px}
-.marks-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.35fr) 48px;align-items:end;gap:9px}
 .document-list{display:flex;flex-direction:column}
 .document-item{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
 .document-icon{display:grid;width:40px;height:40px;place-items:center;border-radius:12px;background:var(--paper2);color:var(--navy)}
@@ -978,7 +977,7 @@ html.lwazi-reduce-motion,html.lwazi-reduce-motion *,html.lwazi-reduce-motion *::
 .document-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}.document-actions .button{white-space:nowrap}
 .personal-privacy-note{flex-direction:row;align-items:flex-start;border-color:#a9dcba;background:#f2faf5}.personal-privacy-note>svg{flex:none;color:#18a058}.personal-privacy-note h2{font-size:18px}
 .personal-save-bar{position:sticky;z-index:10;bottom:calc(78px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#fffffff0;box-shadow:var(--shadow);backdrop-filter:blur(12px)}
-@media(max-width:640px){.document-item{grid-template-columns:36px minmax(0,1fr);align-items:start;gap:9px}.document-icon{width:36px;height:36px}.document-actions{grid-column:2;justify-content:flex-start}.marks-row{grid-template-columns:minmax(0,1fr) minmax(90px,.5fr) 46px}.personal-save-bar{align-items:stretch;flex-direction:column}.personal-save-bar .button{width:100%}}
+@media(max-width:640px){.document-item{grid-template-columns:36px minmax(0,1fr);align-items:start;gap:9px}.document-icon{width:36px;height:36px}.document-actions{grid-column:2;justify-content:flex-start}.personal-save-bar{align-items:stretch;flex-direction:column}.personal-save-bar .button{width:100%}}
 
 /* ---- Opportunity detail (standalone route) ---- */
 .opportunity-detail{max-width:900px;margin:0 auto;padding:24px 16px 40px}
@@ -1009,12 +1008,6 @@ nav.lr-nav{position:static;left:auto;bottom:auto;transform:none;z-index:auto;wid
   .dhome>.fine{order:999}
   .dgrid{display:contents!important}
 }
-@media(min-width:680px) and (max-width:1099px){
-  .dhome{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-items:start}
-  .dhome>*{grid-column:1/-1}
-  .dhome .dgrid>.card{grid-column:auto;width:auto;margin:0 0 18px}
-}
-
 /* ---- Applications page fixes ---- */
 /* .acts only styled <button>; make <a> children match */
 .acts>a{padding:12px 4px;font-size:12px;font-weight:700;display:flex;gap:7px;justify-content:center;align-items:center;min-width:0;color:#3d526a;text-decoration:none}
@@ -1090,6 +1083,7 @@ a.card.profile-menu-entry:hover{border-color:#9fbde3}
 
 /* ---- Shared shell: AppFrame now uses Discover's lr-* / prog-item markup ---- */
 .lr-link,.lr-user{text-decoration:none}
+.closing-item,.prog-item,.right-more{text-decoration:none}
 a.lr-user{color:inherit}
 .right-more{display:block}
 .desktop-center>.citizen-content{max-width:none}
@@ -1116,7 +1110,6 @@ a.lr-user{color:inherit}
 .pref-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:var(--ink)}
 a.research-cta{text-decoration:none;margin:0}
 .pf .button{align-self:flex-start}
-#marks .pf{border-radius:12px}
 .fold{gap:0}
 .fold>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;list-style:none;font-weight:800;color:var(--navy);font-size:16px}
 .fold>summary::-webkit-details-marker{display:none}

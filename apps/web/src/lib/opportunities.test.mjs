@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeListingId, normalizeListingIds, normalizeListingProgress } from "./opportunities.ts";
+import { demoListings, normalizeListingId, normalizeListingIds, normalizeListingProgress } from "./opportunities.ts";
 
 test("migrates legacy saved listing IDs and keeps the furthest progress", () => {
   assert.equal(normalizeListingId("s0"), "demo-nsfas");
@@ -26,5 +26,16 @@ test("migrates legacy saved listing IDs and keeps the furthest progress", () => 
   assert.deepEqual(
     normalizeListingProgress({ s0: 2, "demo-nsfas": 3, w0: 1 }),
     { "demo-nsfas": 3, "demo-sasol-work": 1 },
+  );
+});
+
+test("keeps the Discovery catalog counts and order from the HTML source", () => {
+  assert.deepEqual(
+    demoListings.filter((listing) => listing.kind === "Bursary").map((listing) => listing.id),
+    ["demo-nsfas", "demo-funza", "demo-eskom", "demo-standard-bank", "demo-absa", "demo-telkom", "demo-mtn", "demo-sasol-study"],
+  );
+  assert.deepEqual(
+    demoListings.filter((listing) => listing.kind === "Learnership").map((listing) => listing.id),
+    ["demo-sasol-work", "demo-transnet", "demo-capitec", "demo-shoprite", "demo-discovery", "demo-anglo"],
   );
 });
