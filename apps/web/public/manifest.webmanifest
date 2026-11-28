@@ -1,0 +1,14 @@
+{
+  "name": "Lwazi | Study & Work Opportunities",
+  "short_name": "Lwazi",
+  "description": "Discover study and work opportunities and prepare to apply.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F6F8",
+  "theme_color": "#0E2A5C",
+  "icons": [
+    { "src": "/icons/vula-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/vula-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/vula.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

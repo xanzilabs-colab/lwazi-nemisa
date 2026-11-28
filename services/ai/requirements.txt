@@ -1,0 +1,13 @@
+starlette>=0.37
+uvicorn>=0.30
+numpy
+python-dotenv
+# Hugging Face layer (language ID, translation, Radar fingerprints)
+sentence-transformers
+transformers
+torch
+sentencepiece
+huggingface_hub
+fasttext-wheel
+# Gemini (reads posters / screenshots)
+google-genai

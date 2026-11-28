@@ -1,0 +1,790 @@
+<title>VULA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one phone-width column with a sticky header, five bottom tabs (Verify, Study, Journey, Business, Radar) and mocked data throughout. */
+:root{
+  --bg:#EDF1F7; --surface:#FFFFFF; --surface-2:#F4F6FB; --ink:#0F1A2E; --muted:#58647A; --line:#D8DFEB;
+  --accent:#2347D6; --accent-ink:#FFFFFF; --accent-soft:#E3E9FD;
+  --ok:#0B7A52; --ok-soft:#DCF3E9; --warn:#8F5700; --warn-soft:#FAEDCB;
+  --risk:#B8400C; --risk-soft:#FCE4D6; --bad:#B3261E; --bad-soft:#F9DAD7;
+  --shadow:0 1px 2px rgba(15,26,46,.06),0 10px 28px rgba(15,26,46,.07);
+  --f-display:'Bricolage Grotesque','Avenir Next','Segoe UI',system-ui,sans-serif;
+  --f-body:'Public Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0A1120; --surface:#121B2E; --surface-2:#18233A; --ink:#E9EEF8; --muted:#98A4BC; --line:#263350;
+    --accent:#8AA2FF; --accent-ink:#0A1120; --accent-soft:#1A2646;
+    --ok:#52D3A2; --ok-soft:#0F2E26; --warn:#F1C36A; --warn-soft:#33270D;
+    --risk:#FF9C70; --risk-soft:#381F12; --bad:#FF8F86; --bad-soft:#3A1816;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.25);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0A1120; --surface:#121B2E; --surface-2:#18233A; --ink:#E9EEF8; --muted:#98A4BC; --line:#263350;
+  --accent:#8AA2FF; --accent-ink:#0A1120; --accent-soft:#1A2646;
+  --ok:#52D3A2; --ok-soft:#0F2E26; --warn:#F1C36A; --warn-soft:#33270D;
+  --risk:#FF9C70; --risk-soft:#381F12; --bad:#FF8F86; --bad-soft:#3A1816;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.25);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--f-body); font-size:15px; line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0; -webkit-text-size-adjust:100%;
+}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); background:var(--bg); z-index:30}
+button,input,select,textarea{font:inherit; color:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:var(--f-display); margin:0; line-height:1.12; text-wrap:balance; letter-spacing:-.01em}
+p{margin:0}
+.mono{font-family:var(--f-mono)}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px; border-radius:8px}
+#app{max-width:480px; margin:0 auto; padding-bottom:104px}
+
+/* header */
+.top{position:sticky; top:env(safe-area-inset-top,0px); z-index:20; background:var(--bg); padding-block:12px 8px}
+.brand{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.logo{display:flex; align-items:center; gap:10px; min-width:0}
+.mark{width:34px; height:34px; border-radius:10px; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center; flex:none}
+.wordmark{font-family:var(--f-display); font-weight:800; font-size:25px; letter-spacing:.04em; line-height:1}
+.sub{font-family:var(--f-mono); font-size:11px; color:var(--muted); margin-top:3px}
+.demo-tag{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:3px 9px; white-space:nowrap}
+.toggles{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap}
+.sw{display:inline-flex; align-items:center; gap:8px; padding:6px 12px 6px 8px; border-radius:999px; border:1px solid var(--line); background:var(--surface); font-size:13px; font-weight:600}
+.sw .knob{width:30px; height:18px; border-radius:99px; background:var(--line); position:relative; transition:background .15s}
+.sw .knob::after{content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--surface); box-shadow:0 1px 2px rgba(0,0,0,.3); transition:transform .15s}
+.sw[aria-pressed="true"]{border-color:var(--accent)}
+.sw[aria-pressed="true"] .knob{background:var(--accent)}
+.sw[aria-pressed="true"] .knob::after{transform:translateX(12px)}
+.banner{margin-top:10px; padding:9px 12px; border-radius:12px; background:var(--warn-soft); color:var(--warn); font-size:13px; font-weight:600; display:flex; gap:8px; align-items:flex-start}
+
+/* common */
+.stack{display:flex; flex-direction:column; gap:14px; padding-top:10px}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:16px; box-shadow:var(--shadow)}
+.flat{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px}
+.h-xl{font-size:30px; font-weight:800}
+.h-lg{font-size:21px; font-weight:700}
+.h-md{font-size:17px; font-weight:700}
+.eyebrow{font-family:var(--f-mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.row{display:flex; gap:10px; align-items:center}
+.row.wrap{flex-wrap:wrap}
+.between{justify-content:space-between}
+.grow{flex:1; min-width:0}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; border:1px solid transparent; background:var(--accent); color:var(--accent-ink); font-weight:700; padding:12px 16px; border-radius:12px; font-size:15px; min-height:46px}
+.btn.ghost{background:transparent; color:var(--ink); border-color:var(--line)}
+.btn.soft{background:var(--accent-soft); color:var(--accent)}
+.btn.block{width:100%}
+.btn.sm{padding:8px 12px; min-height:36px; font-size:13.5px; border-radius:10px}
+.btn[disabled]{opacity:.55; cursor:default}
+.pill{display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap}
+.pill.ok{background:var(--ok-soft); color:var(--ok)}
+.pill.warn{background:var(--warn-soft); color:var(--warn)}
+.pill.risk{background:var(--risk-soft); color:var(--risk)}
+.pill.bad{background:var(--bad-soft); color:var(--bad)}
+.pill.neutral{background:var(--surface-2); color:var(--muted); border:1px solid var(--line)}
+.pill.acc{background:var(--accent-soft); color:var(--accent)}
+.chips{display:flex; gap:8px; flex-wrap:wrap}
+.chip{border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:7px 13px; font-size:13.5px; font-weight:600}
+.chip[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.divide > * + *{border-top:1px solid var(--line)}
+.list{list-style:none; margin:0; padding:0}
+.list li{padding:11px 0}
+.list li:first-child{padding-top:0}
+.list li:last-child{padding-bottom:0}
+
+/* verify */
+.hero p{margin-top:8px; color:var(--muted)}
+.drop{display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; padding:22px 14px; border:2px dashed var(--line); border-radius:16px; background:var(--surface-2); cursor:pointer; font-weight:600}
+.drop:hover{border-color:var(--accent)}
+.drop input{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none}
+.field{width:100%; border:1px solid var(--line); background:var(--surface); border-radius:12px; padding:11px 12px; min-height:46px}
+.samples{display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x proximity; margin-inline:-2px; padding-inline:2px}
+.sample{flex:0 0 138px; text-align:left; border:1px solid var(--line); background:var(--surface); border-radius:14px; padding:8px; display:flex; flex-direction:column; gap:8px; scroll-snap-align:start}
+.sample span.l{font-size:12.5px; font-weight:600; line-height:1.25}
+.poster{display:flex; flex-direction:column; gap:3px; padding:10px; border-radius:8px; font-size:10px; line-height:1.3; overflow:hidden; min-height:92px}
+.poster b{font-family:var(--f-display); font-size:14px; line-height:1.1; letter-spacing:.01em; margin-bottom:3px}
+.poster span{opacity:.92}
+.poster.full{font-size:13px; padding:16px; gap:6px}
+.poster.full b{font-size:21px}
+.shot{border-radius:12px; overflow:hidden; border:1px solid var(--line)}
+.shot img{display:block; width:100%; max-height:300px; object-fit:contain; background:var(--surface-2)}
+.steps{display:flex; flex-direction:column; gap:10px}
+.st{display:flex; align-items:center; gap:10px; color:var(--muted)}
+.st.done{color:var(--ink)}
+.st .dot{width:22px; height:22px; border-radius:50%; border:2px solid var(--line); display:grid; place-items:center; flex:none}
+.st.done .dot{background:var(--ok); border-color:var(--ok); color:var(--surface)}
+.st.now .dot{border-color:var(--accent); border-top-color:transparent; animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.verdict{display:flex; flex-direction:column; gap:12px}
+.vhead{display:flex; flex-direction:column; gap:10px; align-items:flex-start}
+.vhead h2{font-size:25px; font-weight:800}
+.receipt{display:grid; grid-template-columns:26px 1fr; gap:10px; align-items:start}
+.ri{width:26px; height:26px; border-radius:8px; display:grid; place-items:center}
+.ri.match{background:var(--ok-soft); color:var(--ok)}
+.ri.mismatch{background:var(--bad-soft); color:var(--bad)}
+.ri.unverified{background:var(--warn-soft); color:var(--warn)}
+.receipt .src{font-family:var(--f-mono); font-size:11.5px; color:var(--muted); margin-top:2px}
+.flags{display:flex; flex-direction:column; gap:8px}
+.flag{display:flex; gap:10px; align-items:flex-start}
+.flag svg{flex:none; margin-top:2px}
+.flag.hi svg{color:var(--bad)} .flag.mid svg{color:var(--risk)} .flag.lo svg{color:var(--warn)}
+.facts{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.facts div{min-width:0}
+.facts dt{font-family:var(--f-mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.facts dd{margin:2px 0 0; font-weight:600}
+.span2{grid-column:1/-1}
+.radar-strip{display:flex; gap:12px; align-items:center; padding:12px; border-radius:14px; background:var(--surface-2); border:1px solid var(--line)}
+.radar-strip .n{font-family:var(--f-display); font-size:32px; font-weight:800; line-height:1; color:var(--ink)}
+.wcard{border:2px solid var(--bad); border-radius:16px; overflow:hidden; background:var(--surface)}
+.wcard.risk{border-color:var(--risk)}
+.wcard .wh{background:var(--bad); color:#fff; padding:12px 14px; font-family:var(--f-display); font-weight:800; font-size:19px; letter-spacing:.01em}
+.wcard.risk .wh{background:var(--risk)}
+.wcard .wb{padding:14px; display:flex; flex-direction:column; gap:8px}
+.wcard .wf{padding:10px 14px; border-top:1px solid var(--line); font-family:var(--f-mono); font-size:11px; color:var(--muted)}
+pre.copy{margin:0; padding:12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line); white-space:pre-wrap; word-break:break-word; font-family:var(--f-mono); font-size:12.5px; user-select:all}
+.guide ol{margin:10px 0 0; padding-left:20px; display:flex; flex-direction:column; gap:6px; color:var(--muted)}
+.guide ol li::marker{font-family:var(--f-mono); font-weight:600; color:var(--accent)}
+
+/* study */
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.lab{display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:600; min-width:0}
+.lab input,.lab select{width:100%}
+.aps{display:flex; align-items:baseline; gap:10px}
+.aps .big{font-family:var(--f-display); font-weight:800; font-size:44px; line-height:1; color:var(--accent)}
+.prog{display:flex; flex-direction:column; gap:10px}
+.req{display:flex; justify-content:space-between; gap:10px; font-size:13.5px}
+.req .have{font-family:var(--f-mono); font-size:12.5px; white-space:nowrap}
+.req.ok .have{color:var(--ok)} .req.no .have{color:var(--bad)}
+.group-h{display:flex; align-items:center; gap:8px; margin-top:4px}
+
+/* journey */
+.stats{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.stat .n{font-family:var(--f-display); font-weight:800; font-size:30px; line-height:1}
+.stat .t{font-size:12px; color:var(--muted); margin-top:4px}
+.jcard{background:var(--surface); border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:var(--shadow)}
+.jhead{display:flex; flex-direction:column; gap:10px; width:100%; text-align:left; background:none; border:0; padding:16px}
+.bar{height:8px; border-radius:99px; background:var(--surface-2); border:1px solid var(--line); overflow:hidden}
+.bar i{display:block; height:100%; background:var(--accent); border-radius:99px}
+.bar.ok i{background:var(--ok)}
+.jbody{padding:0 16px 16px; display:flex; flex-direction:column; gap:14px; border-top:1px solid var(--line); padding-top:14px}
+.ck{display:flex; align-items:flex-start; gap:12px; width:100%; text-align:left; background:none; border:0; padding:9px 0}
+.ck .box{width:24px; height:24px; border-radius:8px; border:2px solid var(--line); display:grid; place-items:center; flex:none; color:transparent; margin-top:1px}
+.ck[aria-checked="true"] .box{background:var(--ok); border-color:var(--ok); color:var(--surface)}
+.ck[aria-checked="true"] .lbl{color:var(--muted); text-decoration:line-through; text-decoration-thickness:1px}
+.ck .lbl{flex:1; min-width:0}
+
+/* business */
+.road{counter-reset:s; list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px}
+.road li{counter-increment:s; display:grid; grid-template-columns:30px 1fr; gap:12px}
+.road li::before{content:counter(s); width:30px; height:30px; border-radius:50%; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; font-family:var(--f-mono); font-weight:600; font-size:13px}
+
+/* radar */
+.barrow{display:grid; grid-template-columns:1fr auto; gap:6px 12px; align-items:center}
+.barrow .bar{grid-column:1/-1}
+.spark-line{fill:none; stroke:var(--accent); stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round}
+.spark-area{fill:var(--accent); opacity:.13}
+.spark-grid{stroke:var(--line); stroke-width:1}
+.spark-dot{fill:var(--accent); stroke:var(--surface); stroke-width:3}
+.days{display:flex; justify-content:space-between; font-family:var(--f-mono); font-size:10.5px; color:var(--muted)}
+
+/* nav + toast */
+.nav{position:fixed; left:0; right:0; bottom:0; z-index:25; background:var(--surface); border-top:1px solid var(--line); padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.nav div{max-width:480px; margin:0 auto; display:grid; grid-template-columns:repeat(5,1fr); gap:2px}
+.nav button{background:none; border:0; display:flex; flex-direction:column; align-items:center; gap:3px; padding:4px 2px; font-size:11.5px; font-weight:600; color:var(--muted)}
+.nav button .ico{width:46px; height:28px; border-radius:99px; display:grid; place-items:center}
+.nav button[aria-current="page"]{color:var(--accent)}
+.nav button[aria-current="page"] .ico{background:var(--accent-soft)}
+.toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(86px + env(safe-area-inset-bottom,0px)); z-index:40; background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:12px; font-size:14px; font-weight:600; max-width:min(440px,calc(100vw - 32px)); text-align:center; box-shadow:var(--shadow)}
+@media (prefers-reduced-motion: reduce){ .st.now .dot{animation:none} .sw .knob,.sw .knob::after{transition:none} }
+</style>
+
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">
+        <div class="mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l7 14 7-14"/></svg>
+        </div>
+        <div>
+          <div class="wordmark">VULA</div>
+          <div class="sub">vula = open. Find it. Understand it. Do it.</div>
+        </div>
+      </div>
+      <span class="demo-tag">Demo</span>
+    </div>
+    <div class="toggles">
+      <button class="sw" id="swOffline" data-act="offline" aria-pressed="false"><span class="knob"></span>Offline</button>
+      <button class="sw" id="swSafety" data-act="safety" aria-pressed="false"><span class="knob"></span>Grade 10 to 11 mode</button>
+    </div>
+    <div class="banner" id="offBanner" hidden></div>
+  </header>
+  <main id="view"></main>
+</div>
+<nav class="nav" aria-label="Sections"><div id="nav"></div></nav>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var today=new Date(); today.setHours(0,0,0,0);
+function addDays(n){var d=new Date(today); d.setDate(d.getDate()+n); return d}
+function fmt(d){try{return new Date(d).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}catch(e){return ''}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function daysTo(ts){return Math.round((ts-today.getTime())/864e5)}
+
+/* ---------- icons ---------- */
+var I={
+ shield:'<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>',
+ cap:'<path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5"/>',
+ route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 000-6h-4a3 3 0 010-6h6"/>',
+ brief:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M3 13h18"/>',
+ chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ q:'<path d="M9.5 9a2.5 2.5 0 115 0c0 1.8-2.5 2-2.5 4M12 17v.5"/>',
+ alert:'<path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17v.5"/>',
+ upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',
+ wifioff:'<path d="M3 3l18 18M5 10a10 10 0 014-2.5M9 14a5 5 0 016-1M12 18.5v.5M12 5a15 15 0 0110 5"/>',
+ card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ bell:'<path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15L6 16zM10 21h4"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'
+};
+function ic(n,s){s=s||20;return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+I[n]+'</svg>'}
+
+var OUT={
+ verified:{label:'Verified',cls:'ok',icon:'check'},
+ needs:{label:'Needs verification',cls:'warn',icon:'q'},
+ suspicious:{label:'Suspicious',cls:'risk',icon:'alert'},
+ 'false':{label:'Confirmed scam',cls:'bad',icon:'x'}
+};
+
+/* ---------- sample posters and mocked verdicts ---------- */
+function buildSamples(){
+ var chk='Checked '+fmt(today);
+ return [
+ {id:'dubai',label:'Overseas hostess job',outcome:'suspicious',
+  poster:{bg:'#B3261E',fg:'#FFFFFF',head:'URGENT HIRING!!',lines:['Girls 18-25 needed: hostess and waitress','Dubai, UAE. R45,000 per month','Free flight. Accommodation provided.','Pay R1,800 registration to secure your spot','Send ID copy, passport and selfie to 07X XXX 1234','Limited slots. Apply TODAY']},
+  headline:'This looks like a dangerous recruitment offer',
+  summary:'Several warning signs that match fake overseas job offers. VULA could not find a real employer behind it.',
+  cardHead:'Do not send money, ID or photos',
+  flags:[
+   {t:'Asks you to pay a registration fee before you start',s:'hi'},
+   {t:'Asks for your ID, passport and a selfie over WhatsApp',s:'hi'},
+   {t:'Free overseas flight, but no named employer, visa type or contract',s:'hi'},
+   {t:'Pushes you to act today',s:'mid'},
+   {t:'Contact is a personal cellphone number, not a company line',s:'mid'}],
+  receipts:[
+   {r:'unverified',c:'Employer in Dubai',d:'No company name on the poster and none found for this number',src:'Company registers and web search · '+chk},
+   {r:'mismatch',c:'Registration fee of R1,800',d:'Employment agencies may not charge work seekers a fee',src:'Employment Services Act summary · '+chk},
+   {r:'unverified',c:'R45,000 a month, free flight, accommodation',d:'No contract or employer to compare the promise against',src:'Nothing to check against · '+chk},
+   {r:'mismatch',c:'Contact number 07X XXX 1234',d:'The same number appears on other posters with different job titles',src:'VULA Radar · '+chk}],
+  radar:{n:38,w:'checks this week',where:['Gauteng','KwaZulu-Natal','Limpopo']},
+  next:['Do not send money, ID copies, passport photos or selfies','Do not travel or meet the recruiter alone','Show this result to a parent, guardian or trusted adult','If you are in danger, call SAPS on 10111. The national human trafficking hotline is 0800 222 777'],
+  note:'These are warning signs, not proof that a crime has happened. VULA never names anyone as a trafficker.'},
+ {id:'retail',label:'Retail learnership',outcome:'verified',
+  poster:{bg:'#0F6B4B',fg:'#FFFFFF',head:'LEARNERSHIP 2027',lines:['Example Retail Academy','Wholesale and Retail Operations, NQF 2','Ages 18 to 35. Matric required.','Closing '+fmt(addDays(9)),'Apply at retailacademy.example/apply','No application fee']},
+  headline:'Matches the official opportunity',
+  summary:'VULA found this learnership on the provider\'s own website and the details line up. Apply on that page only.',
+  cardHead:'',
+  flags:[],
+  receipts:[
+   {r:'match',c:'Example Retail Academy exists',d:'Listed as an accredited training provider',src:'Provider register (demo) · '+chk},
+   {r:'match',c:'Learnership is on the official page',d:'Same title, same age range, same matric rule',src:'retailacademy.example · '+chk},
+   {r:'match',c:'Closing date '+fmt(addDays(9)),d:'The official page shows the same date',src:'retailacademy.example · '+chk},
+   {r:'match',c:'No fee asked',d:'No payment or deposit mentioned anywhere',src:'Poster and official page · '+chk}],
+  radar:{n:4,w:'checks this week, all matched',where:['Gauteng']},
+  facts:[['Opportunity','Wholesale and Retail Operations learnership, NQF 2'],['Where','Johannesburg and Pretoria'],['Duration','12 months'],['Closing',fmt(addDays(9))+' ('+9+' days)'],['Who can apply','Ages 18 to 35, matric, South African ID'],['Stipend','Not stated on the poster. Ask the provider']],
+  docs:['Certified ID copy','Matric certificate or latest report','CV','Proof of residence'],
+  next:['Check you meet the age and matric rule','Gather the four documents','Apply on the official page only','Set a reminder three days before the deadline'],
+  note:'VULA checks the poster against official sources. Always confirm on the provider\'s own page before you share documents.'},
+ {id:'bursary',label:'Bursary link',outcome:'needs',
+  poster:{bg:'#14284B',fg:'#FFD66B',head:'BURSARY 2027',lines:['Engineering and IT students','Southern Cross Foundation','100 bursaries available','Apply now: bit.ly/xxxxxxx','Closing date soon']},
+  headline:'VULA cannot confirm this one yet',
+  summary:'The poster looks believable but the foundation and the link could not be verified. Check before you apply.',
+  cardHead:'Check this bursary before you apply',
+  flags:[
+   {t:'The link is shortened, so the real website is hidden',s:'mid'},
+   {t:'The foundation was not found on official registers',s:'mid'},
+   {t:'No closing date given',s:'lo'}],
+  receipts:[
+   {r:'unverified',c:'Southern Cross Foundation',d:'No official page or register entry found',src:'Registers and web search · '+chk},
+   {r:'unverified',c:'bit.ly link',d:'Destination hidden by the link shortener',src:'Link check · '+chk},
+   {r:'match',c:'No application fee mentioned',d:'Nothing on the poster asks for money',src:'Poster · '+chk},
+   {r:'unverified',c:'Closing date soon',d:'No date to compare',src:'Nothing to check against · '+chk}],
+  radar:{n:2,w:'checks this week',where:['Western Cape']},
+  next:['Search for the foundation\'s own website. Do not use the shortened link','Ask the organisation on a number from its official site','Ask a teacher or career guidance counsellor to look at it with you'],
+  note:'Needs verification does not mean it is fake. It means VULA has not found enough evidence yet.'},
+ {id:'nsfas',label:'"NSFAS help" for a fee',outcome:'false',
+  poster:{bg:'#E8590C',fg:'#FFFFFF',head:'NSFAS APPLICATION HELP',lines:['Pay R350 and we guarantee approval','Fast funding. No queues.','WhatsApp 07X XXX 5678','Pay today, funded tomorrow']},
+  headline:'Known scam: NSFAS applications are free',
+  summary:'NSFAS does not charge for applications and nobody can guarantee approval. Anyone selling that is not NSFAS.',
+  cardHead:'Known scam. Do not pay',
+  flags:[
+   {t:'Charges a fee for a free application',s:'hi'},
+   {t:'Guarantees funding approval, which nobody can do',s:'hi'},
+   {t:'Uses a personal WhatsApp number instead of an official channel',s:'mid'}],
+  receipts:[
+   {r:'mismatch',c:'Fee for applying',d:'NSFAS says applications are free',src:'NSFAS official guidance · '+chk},
+   {r:'mismatch',c:'Guaranteed approval',d:'Funding depends on NSFAS rules and your circumstances',src:'NSFAS official guidance · '+chk},
+   {r:'mismatch',c:'Contact number 07X XXX 5678',d:'Matched to the same pitch on many other posters',src:'VULA Radar · '+chk}],
+  radar:{n:61,w:'checks this week',where:['Nationwide']},
+  next:['Apply only on the official NSFAS website, for free','Do not send money or ID documents to this number','Share the Warning Card so others in the group see it'],
+  note:'Rated Confirmed scam because an official source has said this kind of offer is false.'}
+ ];
+}
+var SAMPLES=buildSamples();
+function sampleById(id){for(var i=0;i<SAMPLES.length;i++){if(SAMPLES[i].id===id)return SAMPLES[i]}return SAMPLES[0]}
+function posterHTML(s,full){var p=s.poster;return '<div class="poster'+(full?' full':'')+'" style="background:'+p.bg+';color:'+p.fg+'"><b>'+esc(p.head)+'</b>'+p.lines.slice(0,full?99:2).map(function(l){return '<span>'+esc(l)+'</span>'}).join('')+'</div>'}
+
+/* ---------- study dataset (fictional institutions, demo only) ---------- */
+var PROGS=[
+ {id:'bscit',name:'BSc Information Technology',inst:'Highveld University',prov:'Gauteng',type:'University',aps:28,math:60,tags:['tech'],nsfas:true,other:[]},
+ {id:'dipict',name:'Diploma in ICT: Software Development',inst:'Mzansi University of Technology',prov:'Gauteng',type:'University of Technology',aps:24,math:50,tags:['tech'],nsfas:true,other:[]},
+ {id:'ncvit',name:'NC(V) Information Technology',inst:'Gauteng Central TVET College',prov:'Gauteng',type:'TVET',aps:0,math:0,tags:['tech'],nsfas:true,other:['Grade 9 or higher. Maths Literacy accepted']},
+ {id:'beng',name:'BEng Electrical Engineering',inst:'Highveld University',prov:'Gauteng',type:'University',aps:32,math:70,sci:60,tags:['eng'],nsfas:true,other:[]},
+ {id:'nde',name:'National Diploma: Electrical Engineering',inst:'Mzansi University of Technology',prov:'Gauteng',type:'University of Technology',aps:26,math:55,sci:50,tags:['eng'],nsfas:true,other:[]},
+ {id:'ds',name:'BSc Data Science',inst:'Cape Coastal University',prov:'Western Cape',type:'University',aps:30,math:65,tags:['tech','sci'],nsfas:true,other:[]},
+ {id:'bm',name:'Diploma in Business Management',inst:'Mzansi University of Technology',prov:'Gauteng',type:'University of Technology',aps:22,math:0,tags:['biz'],nsfas:true,other:['Maths Literacy accepted']},
+ {id:'hcit',name:'Higher Certificate: IT Support',inst:'Pinnacle Private College',prov:'KwaZulu-Natal',type:'Private college',aps:20,math:0,tags:['tech'],nsfas:false,other:['Maths Literacy accepted']}
+];
+var SUBJ=[['math','Mathematics'],['sci','Physical Sciences'],['eng','English'],['s4','Geography'],['s5','Information Technology'],['s6','Life Sciences']];
+var INTERESTS=[['tech','Technology'],['eng','Engineering'],['sci','Science'],['biz','Business']];
+var PROVS=['Gauteng','Western Cape','Eastern Cape','KwaZulu-Natal'];
+
+/* ---------- business roadmaps ---------- */
+var BIZ={
+ beauty:{name:'Braiding and beauty',items:['Decide: work as a sole trader or register a company','Choose a business name and check nobody else uses it','Get an income tax number from SARS','Open a separate account for business money','Write a price list by style and time','Ask SEDA or NYDA what support is open to you'],tip:'Start with a simple price list and a booking message customers can copy.'},
+ food:{name:'Food and spaza',items:['Decide: work as a sole trader or register a company','Choose a business name and check nobody else uses it','Ask your municipality which permits you need. Food businesses usually need a health certificate','Get an income tax number from SARS','Open a separate account for business money','Ask SEDA or NYDA what support is open to you'],tip:'Permits differ by municipality. Ask before you buy stock.'},
+ clean:{name:'Cleaning and garden',items:['Decide: work as a sole trader or register a company','Choose a business name and check nobody else uses it','Get an income tax number from SARS','Write a price list by job size','Collect proof of past work: photos and a customer who will vouch for you','Ask SEDA or NYDA what support is open to you'],tip:'Photos of finished jobs make your first ten customers easier.'},
+ digital:{name:'Digital services',items:['Decide: work as a sole trader or register a company','Choose a business name and check nobody else uses it','Get an income tax number from SARS','Open a separate account for business money','Build a one-page portfolio of three pieces of work','Ask SEDA or NYDA what support is open to you'],tip:'Three good samples beat a long list of promises.'}
+};
+
+/* ---------- radar mock data ---------- */
+var ORGS={
+ ngo:{label:'Youth NGO',name:'Soweto Youth Hub',daily:[212,238,251,274,290,301,318],flag:27,
+  types:[['Upfront fees',41],['Overseas offers',23],['ID and bank detail requests',19],['Fake bursary or NSFAS help',11],['Other',6]],
+  circ:[['"NSFAS help" for a fee',61,'Nationwide'],['Dubai hostess poster',38,'Gauteng, KZN'],['Call centre trainee ad with a deposit',17,'Gauteng']],
+  stuck:[['Certified ID copies',34],['Proof of household income',27],['Writing a CV',21]],
+  alerts:[]},
+ trainer:{label:'Training provider',name:'Example Retail Academy',daily:[96,104,110,131,127,142,155],flag:19,
+  types:[['Fake learnership with an admin fee',46],['Poster copying your logo',28],['ID and bank detail requests',16],['Other',10]],
+  circ:[['Learnership poster with your logo, R200 "admin fee"',23,'Gauteng'],['Copy of your poster with a different phone number',9,'KwaZulu-Natal'],['Your genuine 2027 poster',4,'Gauteng']],
+  stuck:[['Matric certificate not certified',31],['Proof of residence',24],['Applying after the closing date',18]],
+  alerts:[{t:'A poster using your logo asks for a R200 admin fee',n:23,w:'Gauteng',s:'New'},{t:'Your learnership poster was copied with a different phone number',n:9,w:'KwaZulu-Natal',s:'New'}]},
+ employer:{label:'Employer',name:'Example Logistics',daily:[41,38,52,60,58,66,71],flag:14,
+  types:[['Fake driver and warehouse jobs',44],['Poster copying your logo',30],['Deposit for uniform or training',19],['Other',7]],
+  circ:[['Warehouse job asking for a uniform deposit',18,'Gauteng'],['Driver job from a personal number',11,'Limpopo'],['Your genuine graduate programme',6,'Gauteng']],
+  stuck:[['Driver\'s licence copies',29],['Unclear shift rules',22],['No CV',17]],
+  alerts:[{t:'Warehouse job using your logo asks for a R150 uniform deposit',n:18,w:'Gauteng',s:'New'}]}
+};
+
+/* ---------- state ---------- */
+var KEY='vula-demo-v1';
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({journeys:S.journeys,profile:S.profile,safety:S.safety}))}catch(e){}}
+
+function item(kind,label,done){return {k:kind,l:label,d:!!done}}
+function seedJourneys(){
+ return [
+  {id:'retail',kind:'learnership',title:'Retail Learnership 2027',org:'Example Retail Academy',dl:addDays(9).getTime(),remind:true,items:[
+   item('step','Check the poster with VULA',true),item('step','Confirm you meet the age and matric rule',true),
+   item('doc','Certified ID copy',true),item('doc','Matric certificate or latest report',false),item('doc','CV',false),item('doc','Proof of residence',false),
+   item('step','Apply on the official page',false),item('step','Save your confirmation message',false)]},
+  {id:'bscit',kind:'study',title:'BSc Information Technology',org:'Highveld University',dl:addDays(24).getTime(),remind:false,items:[
+   item('step','Check APS and subject requirements',true),item('step','Pick a backup option: Diploma in ICT',false),
+   item('doc','Latest school report',true),item('doc','Certified ID copy',true),item('doc','Proof of household income',false),
+   item('step','Apply to the university online',false),item('step','Apply for NSFAS online (free)',false),item('step','Track both applications',false)]},
+  {id:'biz-beauty',kind:'business',title:'Braiding side hustle',org:'Start a business',dl:null,remind:false,items:BIZ.beauty.items.map(function(t,i){return item('step',t,i===0)})}
+ ];
+}
+var saved=load();
+var S={
+ tab:'verify',offline:false,
+ safety:saved&&typeof saved.safety==='boolean'?saved.safety:false,
+ scan:null,history:[],queue:[],rot:0,showCard:false,showGuardian:false,guideOpen:true,
+ profile:saved&&saved.profile?saved.profile:{marks:{math:65,sci:72,eng:80,s4:60,s5:68,s6:55},mathType:'math',interests:['tech'],prov:'Gauteng',income:'low'},
+ journeys:saved&&saved.journeys?saved.journeys:seedJourneys(),
+ openJ:'retail',jfilter:'all',biz:'beauty',org:'ngo'
+};
+
+/* ---------- toast ---------- */
+var toastT;
+function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},2600)}
+function copyText(t){
+ try{navigator.clipboard.writeText(t).then(function(){toast('Copied')},function(){toast('Press and hold the text to copy it')})}
+ catch(e){toast('Press and hold the text to copy it')}
+}
+
+/* ---------- views ---------- */
+var TABS=[['verify','Verify','shield'],['study','Study','cap'],['journey','Journey','route'],['business','Business','brief'],['radar','Radar','chart']];
+
+function viewVerify(){
+ var guide=S.guideOpen?'<div class="flat guide"><div class="row between"><span class="eyebrow">Demo in 60 seconds</span><button class="btn sm ghost" data-act="guide-close">Hide</button></div><ol><li>Tap <b>Overseas hostess job</b>. Read the receipts, then create the Warning Card.</li><li>Tap <b>Retail learnership</b>. See the breakdown and start the application.</li><li>Switch on <b>Offline</b>, run a check, then switch it off.</li><li>Open <b>Journey</b> and <b>Radar</b> to see tracking and the organisation view.</li></ol></div>':'';
+ return '<section class="stack">'+
+ '<div class="hero"><h1 class="h-xl">Is this opportunity real?</h1><p>Upload a poster, screenshot or link. VULA checks it, explains it and tells you what to do next.</p></div>'+guide+
+ '<div class="card" style="display:flex;flex-direction:column;gap:14px">'+
+  '<label class="drop" for="fileIn" style="position:relative">'+ic('upload',26)+'<span>Upload a screenshot or poster</span><span class="small muted" style="font-weight:400">From WhatsApp groups, Facebook or a noticeboard</span><input id="fileIn" type="file" accept="image/*"></label>'+
+  '<div class="row"><input class="field grow" id="linkIn" type="text" inputmode="url" placeholder="Or paste a link" aria-label="Paste a link"><button class="btn soft" data-act="check-link">Check</button></div>'+
+  '<div><div class="eyebrow" style="margin-bottom:8px">Or try a sample from a group chat</div><div class="samples">'+
+   SAMPLES.map(function(s){return '<button class="sample" data-act="sample" data-id="'+s.id+'">'+posterHTML(s,false)+'<span class="l">'+esc(s.label)+'</span></button>'}).join('')+
+  '</div></div>'+
+ '</div>'+
+ '<div id="scanArea"></div><div id="queueArea"></div><div id="histArea"></div></section>';
+}
+
+function renderScan(){
+ var el=$('#scanArea'); if(!el) return;
+ var sc=S.scan; if(!sc){el.innerHTML='';return}
+ var s=sampleById(sc.id), o=OUT[s.outcome], h='';
+ var shot=sc.upload?'<div class="shot"><img alt="Your uploaded poster" src="'+sc.upload+'"></div><p class="small muted" style="margin-top:8px">Demo only: your image is not analysed or sent anywhere. VULA shows a sample result.</p>':posterHTML(s,true);
+ if(!sc.done){
+  var labels=['Reading the poster','Pulling out the claims','Checking official sources','Checking VULA Radar'];
+  h='<div class="card" style="display:flex;flex-direction:column;gap:14px"><div class="eyebrow">Checking</div>'+shot+'<div class="steps">'+labels.map(function(l,i){
+   var c=i<sc.stage?'done':(i===sc.stage?'now':'');
+   return '<div class="st '+c+'"><span class="dot">'+(i<sc.stage?ic('check',13):'')+'</span><span>'+l+'</span></div>'}).join('')+'</div></div>';
+  el.innerHTML=h; return;
+ }
+ var risky=(s.outcome==='suspicious'||s.outcome==='false');
+ h='<div class="card verdict">'+
+  '<div class="vhead"><span class="pill '+o.cls+'">'+ic(o.icon,14)+o.label+'</span><h2>'+esc(s.headline)+'</h2><p class="muted">'+esc(s.summary)+'</p></div>'+
+  '<div class="row" style="align-items:flex-start;gap:12px"><div style="flex:0 0 96px;max-width:30%">'+(sc.upload?'<div class="shot"><img alt="Your uploaded poster" src="'+sc.upload+'" style="max-height:120px"></div>':posterHTML(s,false))+'</div><div class="radar-strip grow"><span class="n">'+s.radar.n+'</span><div class="small"><b>'+esc(s.radar.w)+'</b><div class="muted">'+esc(s.radar.where.join(', '))+'</div></div></div></div>'+
+  (S.safety&&risky?'<div class="flat" style="background:var(--risk-soft);border-color:transparent;color:var(--risk)"><b>Before you reply to anyone:</b> do not send photos, ID or money. Show this to a parent, guardian or trusted adult. Never meet the recruiter alone.</div>':'')+
+  (s.flags.length?'<div><h3 class="h-md" style="margin-bottom:10px">Warning signs</h3><div class="flags">'+s.flags.map(function(f){return '<div class="flag '+f.s+'">'+ic('alert',18)+'<span>'+esc(f.t)+'</span></div>'}).join('')+'</div></div>':'')+
+  '<div><h3 class="h-md" style="margin-bottom:10px">What VULA checked</h3><div class="flags" style="gap:12px">'+s.receipts.map(function(r){
+    var icn=r.r==='match'?'check':(r.r==='mismatch'?'x':'q');
+    return '<div class="receipt"><span class="ri '+r.r+'">'+ic(icn,15)+'</span><div><div><b>'+esc(r.c)+'</b></div><div class="small">'+esc(r.d)+'</div><div class="src">'+esc(r.src)+'</div></div></div>'}).join('')+'</div></div>'+
+  (s.facts?'<div><h3 class="h-md" style="margin-bottom:10px">Key details</h3><dl class="facts" style="margin:0">'+s.facts.map(function(f,i){return '<div'+(i===0||i===4||i===5?' class="span2"':'')+'><dt>'+esc(f[0])+'</dt><dd>'+esc(f[1])+'</dd></div>'}).join('')+'</dl></div>':'')+
+  (s.docs?'<div><h3 class="h-md" style="margin-bottom:8px">Documents you need</h3><div class="chips">'+s.docs.map(function(d){return '<span class="pill neutral">'+esc(d)+'</span>'}).join('')+'</div></div>':'')+
+  '<div><h3 class="h-md" style="margin-bottom:10px">What to do next</h3><ul class="list divide">'+s.next.map(function(n){return '<li class="row" style="align-items:flex-start;gap:10px"><span class="muted" style="margin-top:2px">'+ic('check',16)+'</span><span>'+esc(n)+'</span></li>'}).join('')+'</ul></div>'+
+  '<p class="small muted">'+esc(s.note)+'</p>'+
+  actionsHTML(s,risky)+
+ '</div>';
+ el.innerHTML=h;
+}
+
+function actionsHTML(s,risky){
+ var h='<div class="flags">';
+ if(s.outcome==='verified'){
+  h+='<button class="btn block" data-act="start-app" data-id="'+s.id+'">'+ic('route',18)+'Start my application</button>';
+ }
+ if(risky||s.outcome==='needs'){
+  h+='<button class="btn block '+(risky?'':'ghost')+'" data-act="card-toggle">'+ic('card',18)+(S.showCard?'Hide Warning Card':'Create Warning Card')+'</button>';
+  if(S.showCard) h+=warningCard(s);
+  h+='<button class="btn block ghost" data-act="guardian-toggle">'+ic('user',18)+(S.showGuardian?'Hide message':'Ask a trusted adult')+'</button>';
+  if(S.showGuardian) h+=guardianBox(s);
+ }
+ if(s.outcome==='suspicious'){
+  h+='<div class="flat"><div class="eyebrow" style="margin-bottom:6px">If you feel unsafe</div><div class="row" style="gap:10px;align-items:flex-start">'+ic('phone',18)+'<div class="small">SAPS <b class="mono">10111</b><br>National human trafficking hotline <b class="mono">0800 222 777</b></div></div></div>';
+ }
+ return h+'</div>';
+}
+function warnText(s){
+ return 'VULA check, '+fmt(today)+': '+OUT[s.outcome].label.toUpperCase()+'\n'+s.cardHead+'\n- '+(s.flags.length?s.flags.slice(0,3).map(function(f){return f.t}).join('\n- '):s.summary)+'\nDo not send money, ID or photos. Check with a trusted adult first.';
+}
+function warningCard(s){
+ var cls=s.outcome==='false'?'':'risk';
+ return '<div style="display:flex;flex-direction:column;gap:10px"><div class="wcard '+cls+'"><div class="wh">'+esc(s.cardHead)+'</div><div class="wb"><span class="pill '+OUT[s.outcome].cls+'" style="align-self:flex-start">'+OUT[s.outcome].label+'</span>'+(s.flags.length?s.flags.slice(0,3).map(function(f){return '<div class="flag hi">'+ic('x',16)+'<span>'+esc(f.t)+'</span></div>'}).join(''):'<span>'+esc(s.summary)+'</span>')+'</div><div class="wf">Checked with VULA · '+fmt(today)+' · seen '+s.radar.n+' times this week</div></div>'+
+ '<p class="small muted">Screenshot this card and post it back into the group. Copy the text version below for chats.</p><pre class="copy">'+esc(warnText(s))+'</pre><button class="btn sm soft" data-act="copy-warn" style="align-self:flex-start">Copy text</button></div>';
+}
+function guardianText(s){
+ var f=s.flags.length?s.flags[0].t.charAt(0).toLowerCase()+s.flags[0].t.slice(1):'it could not be confirmed';
+ return 'Hi, I got this opportunity in a group chat and VULA marked it as '+OUT[s.outcome].label.toLowerCase()+'. One reason: '+f+'. Can we check it together before I reply? I will not send any money or documents until we have.';
+}
+function guardianBox(s){
+ return '<div style="display:flex;flex-direction:column;gap:10px"><pre class="copy">'+esc(guardianText(s))+'</pre><button class="btn sm soft" data-act="copy-guard" style="align-self:flex-start">Copy message</button></div>';
+}
+
+function renderQueue(){
+ var el=$('#queueArea'); if(!el) return;
+ if(!S.queue.length){el.innerHTML='';return}
+ el.innerHTML='<div class="card"><div class="row between"><h3 class="h-md">Waiting for a connection</h3><span class="pill warn">'+ic('wifioff',14)+S.queue.length+' queued</span></div><ul class="list divide" style="margin-top:12px">'+S.queue.map(function(q){var s=sampleById(q.id);return '<li class="row between"><span>'+esc(q.name||s.label)+'</span><span class="small muted">Saved on this phone</span></li>'}).join('')+'</ul><p class="small muted" style="margin-top:10px">These checks run on their own when you are back online.</p></div>';
+}
+function renderHist(){
+ var el=$('#histArea'); if(!el) return;
+ if(!S.history.length){el.innerHTML='';return}
+ el.innerHTML='<div class="card"><h3 class="h-md" style="margin-bottom:12px">Recent checks</h3><ul class="list divide">'+S.history.map(function(h,i){var o=OUT[h.outcome];return '<li class="row between" style="gap:10px"><div class="grow"><div style="font-weight:600">'+esc(h.label)+'</div><div class="small muted">'+esc(h.when)+'</div></div><span class="pill '+o.cls+'">'+o.label+'</span><button class="btn sm ghost" data-act="open-hist" data-i="'+i+'">Open</button></li>'}).join('')+'</ul></div>';
+}
+
+function viewStudy(){
+ var p=S.profile;
+ return '<section class="stack">'+
+ '<div class="hero"><h1 class="h-xl">What can I study with my marks?</h1><p>Enter your marks. VULA shows realistic courses, what you are missing and whether NSFAS may help.</p></div>'+
+ '<div class="card" style="display:flex;flex-direction:column;gap:14px"><div class="eyebrow">Your results</div><div class="grid2">'+
+  SUBJ.map(function(s){return '<label class="lab">'+s[1]+'<input class="field" type="number" inputmode="numeric" min="0" max="100" data-mark="'+s[0]+'" value="'+p.marks[s[0]]+'"></label>'}).join('')+
+ '</div>'+
+ '<div class="grid2"><label class="lab">Maths type<select class="field" id="mt"><option value="math"'+(p.mathType==='math'?' selected':'')+'>Mathematics</option><option value="lit"'+(p.mathType==='lit'?' selected':'')+'>Maths Literacy</option></select></label>'+
+ '<label class="lab">Where you live<select class="field" id="prov">'+PROVS.map(function(v){return '<option'+(p.prov===v?' selected':'')+'>'+v+'</option>'}).join('')+'</select></label></div>'+
+ '<label class="lab">Household income a year<select class="field" id="inc"><option value="low"'+(p.income==='low'?' selected':'')+'>Up to R350,000</option><option value="high"'+(p.income==='high'?' selected':'')+'>Above R350,000</option><option value="unsure"'+(p.income==='unsure'?' selected':'')+'>Not sure</option></select></label>'+
+ '<div><div class="eyebrow" style="margin-bottom:8px">What interests you</div><div class="chips">'+INTERESTS.map(function(x){return '<button class="chip" data-act="interest" data-v="'+x[0]+'" aria-pressed="'+(p.interests.indexOf(x[0])>-1)+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
+ '<p class="small muted">Demo APS: your six subjects scored 1 to 7, Life Orientation not counted. Institutions and programmes below are made-up examples. The live product shows the official source and date for every line.</p></div>'+
+ '<div id="studyOut" class="stack" style="padding-top:0"></div></section>';
+}
+function pts(m){m=+m;return m>=80?7:m>=70?6:m>=60?5:m>=50?4:m>=40?3:m>=30?2:m>=0?1:0}
+function apsOf(){var m=S.profile.marks;return SUBJ.reduce(function(a,s){return a+pts(m[s[0]])},0)}
+function evalProg(g){
+ var p=S.profile,m=p.marks,aps=apsOf(),checks=[],hard=false;
+ if(g.aps) checks.push({l:'APS '+g.aps+' or more',h:String(aps),ok:aps>=g.aps,gap:g.aps-aps,u:' APS points'});
+ if(g.math){ if(p.mathType==='lit'){checks.push({l:'Mathematics, not Maths Literacy',h:'Maths Literacy',ok:false});hard=true}
+  else checks.push({l:'Maths '+g.math+'% or more',h:m.math+'%',ok:m.math>=g.math,gap:g.math-m.math,u:'%'}); }
+ if(g.sci) checks.push({l:'Physical Sciences '+g.sci+'% or more',h:m.sci+'%',ok:m.sci>=g.sci,gap:g.sci-m.sci,u:'%'});
+ var failing=checks.filter(function(c){return !c.ok});
+ var status=!failing.length?'meet':(!hard&&failing.every(function(c){return c.gap<=(c.u===' APS points'?3:10)})?'close':'not');
+ return {checks:checks,status:status,failing:failing,aps:aps};
+}
+function nsfasInfo(g){
+ var inc=S.profile.income;
+ if(!g.nsfas) return {cls:'warn',t:'Not on the demo NSFAS list. Check before you apply'};
+ if(inc==='low') return {cls:'ok',t:'Potentially NSFAS-funded'};
+ if(inc==='unsure') return {cls:'warn',t:'NSFAS possible. Confirm your household income'};
+ return {cls:'warn',t:'Above the NSFAS income limit. Look at bursaries'};
+}
+function progCard(g,ev){
+ var n=nsfasInfo(g), near=g.prov===S.profile.prov, added=S.journeys.some(function(j){return j.id==='prog-'+g.id});
+ var gap=ev.failing.filter(function(c){return c.gap}).map(function(c){return 'Raise '+c.l.split(' ')[0]+(c.u==='%'?' by '+c.gap+'%':' by '+c.gap+' APS point'+(c.gap>1?'s':''))}).join(', ');
+ return '<div class="card prog"><div><div class="row wrap" style="gap:6px;margin-bottom:8px"><span class="pill neutral">'+esc(g.type)+'</span>'+(near?'<span class="pill acc">Near you</span>':'<span class="pill neutral">'+esc(g.prov)+'</span>')+'</div><h3 class="h-md">'+esc(g.name)+'</h3><div class="muted small">'+esc(g.inst)+'</div></div>'+
+ '<div style="display:flex;flex-direction:column;gap:6px">'+
+ ev.checks.map(function(c){return '<div class="req '+(c.ok?'ok':'no')+'"><span>'+esc(c.l)+'</span><span class="have">'+(c.ok?'✓ ':'✗ ')+esc(c.h)+'</span></div>'}).join('')+
+ g.other.map(function(t){return '<div class="req ok"><span>'+esc(t)+'</span><span class="have">✓</span></div>'}).join('')+'</div>'+
+ (gap?'<div class="small" style="color:var(--warn);font-weight:600">'+esc(gap)+'</div>':'')+
+ '<div class="row between wrap"><span class="pill '+n.cls+'">'+esc(n.t)+'</span></div>'+
+ '<button class="btn '+(added?'ghost':'soft')+' block" data-act="add-prog" data-id="'+g.id+'">'+(added?'In my Journey. Open it':ic('plus',18)+'Add to my Journey')+'</button></div>';
+}
+function renderStudy(){
+ var el=$('#studyOut'); if(!el) return;
+ var p=S.profile, aps=apsOf();
+ var rows=PROGS.map(function(g){return {g:g,ev:evalProg(g),score:(p.interests.some(function(t){return g.tags.indexOf(t)>-1})?2:0)+(g.prov===p.prov?1:0)}});
+ var order={meet:0,close:1,not:2};
+ rows.sort(function(a,b){return order[a.ev.status]-order[b.ev.status]||b.score-a.score});
+ var groups=[['meet','You meet the requirements','ok'],['close','Close. Here is the gap','warn'],['not','Not yet','neutral']];
+ var h='<div class="card"><div class="aps"><span class="big">'+aps+'</span><div><div style="font-weight:700">Your demo APS</div><div class="small muted">out of 42</div></div></div></div>';
+ groups.forEach(function(gr){
+  var list=rows.filter(function(r){return r.ev.status===gr[0]});
+  if(!list.length) return;
+  h+='<div class="group-h"><span class="pill '+gr[2]+'">'+gr[1]+'</span><span class="small muted">'+list.length+'</span></div>'+list.map(function(r){return progCard(r.g,r.ev)}).join('');
+ });
+ el.innerHTML=h;
+}
+
+function jMeta(j){
+ var total=j.items.length, done=j.items.filter(function(i){return i.d}).length, miss=j.items.filter(function(i){return i.k==='doc'&&!i.d}).length;
+ var days=j.dl?daysTo(j.dl):null;
+ return {total:total,done:done,miss:miss,days:days,pct:total?Math.round(done/total*100):0};
+}
+function dlChip(m,j){
+ if(m.days===null) return '<span class="pill neutral">No deadline</span>';
+ if(m.days<0) return '<span class="pill bad">Closed</span>';
+ var cls=m.days<=3?'risk':(m.days<=10?'warn':'neutral');
+ return '<span class="pill '+cls+'">'+ic('clock',13)+m.days+' day'+(m.days===1?'':'s')+' left</span>';
+}
+var KINDS={learnership:'Learnership',study:'Study',business:'Business',bursary:'Bursary'};
+function viewJourney(){
+ var js=S.journeys.filter(function(j){return S.jfilter==='all'||j.kind===S.jfilter});
+ var ms=S.journeys.map(jMeta);
+ var due=ms.filter(function(m){return m.days!==null&&m.days>=0&&m.days<=10&&m.pct<100}).length;
+ var miss=ms.reduce(function(a,m){return a+m.miss},0);
+ var tot=ms.reduce(function(a,m){return a+m.total},0), dn=ms.reduce(function(a,m){return a+m.done},0);
+ var ready=tot?Math.round(dn/tot*100):0;
+ return '<section class="stack"><div class="hero"><h1 class="h-xl">My Journey</h1><p>Every opportunity you are working on, with the next step and the documents still missing.</p></div>'+
+ '<div class="card"><div class="stats"><div class="stat"><div class="n">'+ready+'%</div><div class="t">ready overall</div></div><div class="stat"><div class="n" style="color:var(--risk)">'+due+'</div><div class="t">due in 10 days</div></div><div class="stat"><div class="n" style="color:var(--warn)">'+miss+'</div><div class="t">documents missing</div></div></div></div>'+
+ '<div class="chips">'+[['all','All'],['learnership','Learnerships'],['study','Study'],['business','Business']].map(function(f){return '<button class="chip" data-act="jfilter" data-v="'+f[0]+'" aria-pressed="'+(S.jfilter===f[0])+'">'+f[1]+'</button>'}).join('')+'</div>'+
+ (js.length?js.map(jCard).join(''):'<div class="flat muted">Nothing here yet. Check a poster or add a course to start.</div>')+
+ '<p class="small muted">Progress is saved on this phone, so it works offline. Submitting always happens on the official page.</p></section>';
+}
+function jCard(j){
+ var m=jMeta(j), open=S.openJ===j.id, h;
+ h='<article class="jcard"><button class="jhead" data-act="jopen" data-id="'+esc(j.id)+'" aria-expanded="'+open+'"><div class="row between wrap" style="gap:8px"><span class="pill acc">'+(KINDS[j.kind]||'Task')+'</span>'+dlChip(m,j)+'</div><div><h3 class="h-md">'+esc(j.title)+'</h3><div class="small muted">'+esc(j.org)+'</div></div><div class="bar'+(m.pct===100?' ok':'')+'" role="progressbar" aria-valuenow="'+m.pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+m.pct+'%"></i></div><div class="row between small"><span>'+m.done+' of '+m.total+' steps done</span>'+(m.miss?'<span style="color:var(--warn);font-weight:700">'+m.miss+' document'+(m.miss>1?'s':'')+' missing</span>':'<span class="muted">Ready</span>')+'</div></button>';
+ if(open){
+  var steps=j.items.map(function(it,i){return {it:it,i:i}});
+  var docs=steps.filter(function(x){return x.it.k==='doc'}), st=steps.filter(function(x){return x.it.k==='step'});
+  h+='<div class="jbody">'+
+   '<div><div class="eyebrow">Steps</div>'+st.map(function(x){return ckRow(j,x)}).join('')+'</div>'+
+   (docs.length?'<div><div class="eyebrow">Documents</div>'+docs.map(function(x){return ckRow(j,x)}).join('')+'</div>':'')+
+   '<div class="row wrap">'+(j.dl?'<button class="btn sm '+(j.remind?'soft':'ghost')+'" data-act="jremind" data-id="'+esc(j.id)+'">'+ic('bell',16)+(j.remind?'WhatsApp reminder on':'Remind me on WhatsApp')+'</button>':'')+'<span class="pill neutral">Saved on this phone</span></div>'+
+   (j.dl?'<p class="small muted">Closing '+fmt(j.dl)+'. Apply on the official page, then tick the last step.</p>':'')+
+  '</div>';
+ }
+ return h+'</article>';
+}
+function ckRow(j,x){
+ return '<button class="ck" role="checkbox" aria-checked="'+x.it.d+'" data-act="jtoggle" data-id="'+esc(j.id)+'" data-i="'+x.i+'"><span class="box">'+ic('check',15)+'</span><span class="lbl">'+esc(x.it.l)+(x.it.k==='doc'&&!x.it.d?' <span class="pill warn" style="margin-left:6px">Missing</span>':'')+'</span></button>';
+}
+
+function viewBusiness(){
+ var b=BIZ[S.biz], exists=S.journeys.some(function(j){return j.id==='biz-'+S.biz});
+ return '<section class="stack"><div class="hero"><h1 class="h-xl">Start a small business</h1><p>Pick what you want to do. VULA gives you a plain-language roadmap and tracks it with your other applications.</p></div>'+
+ '<div class="chips">'+Object.keys(BIZ).map(function(k){return '<button class="chip" data-act="biz" data-v="'+k+'" aria-pressed="'+(S.biz===k)+'">'+BIZ[k].name+'</button>'}).join('')+'</div>'+
+ '<div class="card" style="display:flex;flex-direction:column;gap:14px"><div><div class="eyebrow">Roadmap</div><h2 class="h-lg" style="margin-top:4px">'+esc(b.name)+'</h2></div><ol class="road">'+b.items.map(function(t){return '<li><span style="padding-top:4px">'+esc(t)+'</span></li>'}).join('')+'</ol>'+
+ '<div class="flat" style="background:var(--surface-2)"><span class="eyebrow">First tip</span><p style="margin-top:4px">'+esc(b.tip)+'</p></div>'+
+ '<button class="btn block '+(exists?'ghost':'')+'" data-act="add-biz">'+(exists?'In my Journey. Open it':ic('plus',18)+'Add this roadmap to my Journey')+'</button></div>'+
+ '<p class="small muted">Demo guidance. In the live product each step links to the official page for registration, tax and funding, with the date VULA checked it.</p></section>';
+}
+
+function spark(v){
+ var w=300,h=76,p=8,mx=Math.max.apply(null,v)*1.08,mn=Math.min.apply(null,v)*.8;
+ function x(i){return p+i*(w-2*p)/(v.length-1)}
+ function y(n){return h-p-(n-mn)/(mx-mn)*(h-2*p)}
+ var pts=v.map(function(n,i){return x(i).toFixed(1)+','+y(n).toFixed(1)});
+ var area='M'+pts[0]+' L'+pts.join(' L')+' L'+x(v.length-1).toFixed(1)+','+(h-p)+' L'+x(0).toFixed(1)+','+(h-p)+' Z';
+ var g='';for(var k=0;k<3;k++){var gy=p+k*(h-2*p)/2;g+='<line class="spark-grid" x1="'+p+'" x2="'+(w-p)+'" y1="'+gy+'" y2="'+gy+'"/>'}
+ return '<svg viewBox="0 0 '+w+' '+h+'" width="100%" role="img" aria-label="Checks per day for the last seven days">'+g+'<path class="spark-area" d="'+area+'"/><polyline class="spark-line" points="'+pts.join(' ')+'"/><circle class="spark-dot" cx="'+x(v.length-1).toFixed(1)+'" cy="'+y(v[v.length-1]).toFixed(1)+'" r="5"/></svg>';
+}
+function viewRadar(){
+ var o=ORGS[S.org], sum=o.daily.reduce(function(a,b){return a+b},0), days=[];
+ for(var i=6;i>=0;i--){days.push(addDays(-i).toLocaleDateString('en-ZA',{weekday:'short'}))}
+ return '<section class="stack"><div class="hero"><h1 class="h-xl">VULA Radar</h1><p>What the organisations that serve young people see: scams circulating in their area, and where applicants get stuck. Anonymous and combined. No learner is identified.</p></div>'+
+ '<div class="chips">'+Object.keys(ORGS).map(function(k){return '<button class="chip" data-act="org" data-v="'+k+'" aria-pressed="'+(S.org===k)+'">'+ORGS[k].label+'</button>'}).join('')+'</div>'+
+ '<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="row between"><div><div class="eyebrow">Viewing as</div><div class="h-md">'+esc(o.name)+'</div></div><span class="pill neutral">Mock data</span></div>'+
+  '<div class="row" style="gap:18px;align-items:flex-end"><div><div class="stat"><div class="n">'+sum.toLocaleString('en-ZA')+'</div><div class="t">checks in your area this week</div></div></div><div><div class="stat"><div class="n" style="color:var(--risk)">'+o.flag+'%</div><div class="t">flagged as risky</div></div></div></div>'+
+  spark(o.daily)+'<div class="days">'+days.map(function(d){return '<span>'+d+'</span>'}).join('')+'</div></div>'+
+ (o.alerts.length?'<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="row between"><h2 class="h-md">Impersonation alerts</h2><span class="pill bad">'+o.alerts.length+' new</span></div><ul class="list divide">'+o.alerts.map(function(a,i){return '<li><div class="row between" style="gap:8px"><b>'+esc(a.t)+'</b></div><div class="small muted" style="margin-top:4px">Seen '+a.n+' times · '+esc(a.w)+'</div><button class="btn sm soft" data-act="takedown" style="margin-top:10px">Send details to my risk team</button></li>'}).join('')+'</ul></div>':'')+
+ '<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2 class="h-md">Circulating right now</h2><ul class="list divide">'+o.circ.map(function(c){return '<li class="row between" style="gap:10px;align-items:flex-start"><div class="grow"><b>'+esc(c[0])+'</b><div class="small muted">'+esc(c[2])+'</div></div><span class="pill neutral">'+c[1]+' checks</span></li>'}).join('')+'</ul></div>'+
+ '<div class="card" style="display:flex;flex-direction:column;gap:14px"><h2 class="h-md">Kinds of risky posters</h2>'+o.types.map(function(t){return '<div class="barrow"><span>'+esc(t[0])+'</span><b class="mono">'+t[1]+'%</b><div class="bar"><i style="width:'+t[1]+'%"></i></div></div>'}).join('')+'</div>'+
+ '<div class="card" style="display:flex;flex-direction:column;gap:14px"><h2 class="h-md">Where applicants get stuck</h2>'+o.stuck.map(function(t){return '<div class="barrow"><span>'+esc(t[0])+'</span><b class="mono">'+t[1]+'%</b><div class="bar"><i style="width:'+t[1]+'%"></i></div></div>'}).join('')+'</div>'+
+ '<p class="small muted">Free for learners. Organisations subscribe for this view. Payment never changes a verdict.</p></section>';
+}
+
+var VIEWS={verify:viewVerify,study:viewStudy,journey:viewJourney,business:viewBusiness,radar:viewRadar};
+
+function renderNav(){
+ $('#nav').innerHTML=TABS.map(function(t){return '<button data-act="tab" data-v="'+t[0]+'"'+(S.tab===t[0]?' aria-current="page"':'')+'><span class="ico">'+ic(t[2],22)+'</span>'+t[1]+'</button>'}).join('');
+}
+function renderChrome(){
+ $('#swOffline').setAttribute('aria-pressed',S.offline);
+ $('#swSafety').setAttribute('aria-pressed',S.safety);
+ var b=$('#offBanner');
+ if(S.offline){b.hidden=false;b.innerHTML=ic('wifioff',18)+'<span>Offline. Your saved guidance, checklists and progress still work. New checks wait in a queue.</span>'}
+ else{b.hidden=true;b.innerHTML=''}
+}
+function render(){
+ $('#view').innerHTML=VIEWS[S.tab]();
+ renderNav(); renderChrome();
+ if(S.tab==='verify'){renderScan();renderQueue();renderHist()}
+ if(S.tab==='study'){renderStudy()}
+}
+function setTab(t){
+ if(!VIEWS[t]) t='verify';
+ S.tab=t;
+ if(location.hash!=='#'+t){try{location.hash=t}catch(e){}}
+ render(); window.scrollTo(0,0);
+}
+
+/* ---------- scanning ---------- */
+var timers=[];
+function clearTimers(){timers.forEach(clearTimeout);timers=[]}
+function pushHistory(id,name){var s=sampleById(id);S.history=S.history.filter(function(h){return h.id!==id||h.name!==name});S.history.unshift({id:id,name:name,label:name||s.label,outcome:s.outcome,when:'Today, '+new Date().toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'})});S.history=S.history.slice(0,6)}
+function runScan(id,upload,name){
+ if(S.offline){
+  S.queue.push({id:id,name:name||null,upload:upload||null});
+  toast('You are offline. This check is saved and will run when you reconnect.');
+  renderQueue(); return;
+ }
+ clearTimers(); S.showCard=false; S.showGuardian=false;
+ S.scan={id:id,upload:upload||null,name:name||null,stage:0,done:false};
+ renderScan();
+ var el=$('#scanArea'); if(el&&el.scrollIntoView){el.scrollIntoView({behavior:'smooth',block:'start'})}
+ var step=function(){
+  S.scan.stage++;
+  if(S.scan.stage>=4){S.scan.done=true;pushHistory(id,name);renderScan();renderHist();return}
+  renderScan(); timers.push(setTimeout(step,620));
+ };
+ timers.push(setTimeout(step,620));
+}
+function flushQueue(){
+ if(!S.queue.length) return;
+ var n=S.queue.length, last=null;
+ S.queue.forEach(function(q){pushHistory(q.id,q.name);last=q});
+ S.queue=[];
+ S.scan={id:last.id,upload:last.upload,name:last.name,stage:4,done:true};
+ toast(n+' saved check'+(n>1?'s':'')+' finished');
+ if(S.tab==='verify'){renderScan();renderQueue();renderHist()}
+}
+var ROT=['dubai','bursary','nsfas','retail'];
+
+/* ---------- journeys ---------- */
+function ensureJourney(j){
+ if(!S.journeys.some(function(x){return x.id===j.id})){S.journeys.unshift(j)}
+ S.openJ=j.id; S.jfilter='all'; persist();
+}
+function retailJourney(){
+ return {id:'retail',kind:'learnership',title:'Retail Learnership 2027',org:'Example Retail Academy',dl:addDays(9).getTime(),remind:false,items:[
+  item('step','Check the poster with VULA',true),item('step','Confirm you meet the age and matric rule',false),
+  item('doc','Certified ID copy',false),item('doc','Matric certificate or latest report',false),item('doc','CV',false),item('doc','Proof of residence',false),
+  item('step','Apply on the official page',false),item('step','Save your confirmation message',false)]};
+}
+function progJourney(g){
+ var ev=evalProg(g), items=[item('step','Check APS and subject requirements',ev.status==='meet'),item('doc','Latest school report',false),item('doc','Certified ID copy',false)];
+ if(g.nsfas){items.push(item('doc','Proof of household income',false))}
+ items.push(item('step','Apply to '+g.inst+' online',false));
+ if(g.nsfas){items.push(item('step','Apply for NSFAS online (free)',false))}
+ items.push(item('step','Track your application',false));
+ return {id:'prog-'+g.id,kind:'study',title:g.name,org:g.inst,dl:addDays(30).getTime(),remind:false,items:items};
+}
+function bizJourney(k){
+ return {id:'biz-'+k,kind:'business',title:BIZ[k].name+' business',org:'Start a business',dl:null,remind:false,items:BIZ[k].items.map(function(t){return item('step',t,false)})};
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+ var t=e.target.closest('[data-act]'); if(!t) return;
+ var a=t.getAttribute('data-act'), id=t.getAttribute('data-id'), v=t.getAttribute('data-v');
+ switch(a){
+  case 'tab': setTab(v); break;
+  case 'offline': S.offline=!S.offline; renderChrome(); if(!S.offline){flushQueue()} else {toast('Offline mode. Saved guidance still works.')} break;
+  case 'safety': S.safety=!S.safety; persist(); renderChrome(); if(S.tab==='verify'){renderScan()} toast(S.safety?'Grade 10 to 11 mode on: extra safety prompts':'Grade 10 to 11 mode off'); break;
+  case 'guide-close': S.guideOpen=false; render(); break;
+  case 'sample': runScan(id); break;
+  case 'check-link': (function(){var val=($('#linkIn').value||'').toLowerCase();var pick=val.indexOf('bit.ly')>-1?'bursary':val.indexOf('nsfas')>-1?'nsfas':val.indexOf('learnership')>-1||val.indexOf('retail')>-1?'retail':ROT[S.rot++%ROT.length];runScan(pick,null,val?'Link: '+val.slice(0,40):null)})(); break;
+  case 'open-hist': (function(){var h=S.history[+t.getAttribute('data-i')];if(!h)return;clearTimers();S.showCard=false;S.showGuardian=false;S.scan={id:h.id,upload:null,name:h.name,stage:4,done:true};renderScan();var el=$('#scanArea');if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'})})(); break;
+  case 'card-toggle': S.showCard=!S.showCard; renderScan(); break;
+  case 'guardian-toggle': S.showGuardian=!S.showGuardian; renderScan(); break;
+  case 'copy-warn': copyText(warnText(sampleById(S.scan.id))); break;
+  case 'copy-guard': copyText(guardianText(sampleById(S.scan.id))); break;
+  case 'start-app': ensureJourney(retailJourney()); toast('Added to My Journey'); setTab('journey'); break;
+  case 'interest': (function(){var i=S.profile.interests,k=i.indexOf(v);if(k>-1)i.splice(k,1);else i.push(v);t.setAttribute('aria-pressed',k===-1);persist();renderStudy()})(); break;
+  case 'add-prog': (function(){var g=PROGS.filter(function(x){return x.id===id})[0];var had=S.journeys.some(function(j){return j.id==='prog-'+id});ensureJourney(progJourney(g));if(!had)toast('Added to My Journey');setTab('journey')})(); break;
+  case 'jopen': S.openJ=(S.openJ===id?null:id); render(); break;
+  case 'jtoggle': (function(){var j=S.journeys.filter(function(x){return x.id===id})[0];var it=j.items[+t.getAttribute('data-i')];it.d=!it.d;persist();render()})(); break;
+  case 'jremind': (function(){var j=S.journeys.filter(function(x){return x.id===id})[0];j.remind=!j.remind;persist();render();toast(j.remind?'Reminder set: a WhatsApp message 3 days before the deadline (demo)':'Reminder removed')})(); break;
+  case 'jfilter': S.jfilter=v; render(); break;
+  case 'biz': S.biz=v; render(); break;
+  case 'add-biz': (function(){var had=S.journeys.some(function(j){return j.id==='biz-'+S.biz});ensureJourney(bizJourney(S.biz));if(!had)toast('Roadmap added to My Journey');setTab('journey')})(); break;
+  case 'org': S.org=v; render(); break;
+  case 'takedown': toast('Details sent to your risk team (demo)'); break;
+ }
+});
+document.addEventListener('change',function(e){
+ var t=e.target;
+ if(t.id==='fileIn'&&t.files&&t.files[0]){
+  var f=t.files[0], r=new FileReader(), pick=ROT[S.rot++%ROT.length];
+  r.onload=function(){runScan(pick,String(r.result),f.name)};
+  r.readAsDataURL(f); t.value='';
+ }
+ if(t.id==='mt'){S.profile.mathType=t.value;persist();renderStudy()}
+ if(t.id==='prov'){S.profile.prov=t.value;persist();renderStudy()}
+ if(t.id==='inc'){S.profile.income=t.value;persist();renderStudy()}
+});
+document.addEventListener('input',function(e){
+ var t=e.target, k=t.getAttribute&&t.getAttribute('data-mark');
+ if(k){var n=parseInt(t.value,10);if(isNaN(n))n=0;n=Math.max(0,Math.min(100,n));S.profile.marks[k]=n;persist();renderStudy()}
+});
+window.addEventListener('hashchange',function(){var h=location.hash.replace('#','');if(VIEWS[h]&&h!==S.tab){S.tab=h;render();window.scrollTo(0,0)}});
+
+var h0=location.hash.replace('#','');
+if(VIEWS[h0]) S.tab=h0;
+render();
+})();
+</script>

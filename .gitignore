@@ -1,0 +1,17 @@
+.env
+.env.local
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.next/
+out/
+android/
+*.db
+.vault/
+.lwazi-browser/
+**/supabase/.temp/
+.env.local
+data/kaggle/*.csv
+models/huggingface/*
+!models/huggingface/.gitkeep

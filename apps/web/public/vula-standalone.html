@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1b3d">
+  <title>VULA — Find it. Understand it. Do it.</title>
+  <style>
+    :root{color-scheme:light;--ink:#17251e;--muted:#607067;--line:#dce5df;--paper:#fff;--wash:#f5f7f5;--green:#176b4a;--green-dark:#10543a;--mint:#e6f4ec;--amber:#fff2d6;--red:#fff0ee;--shadow:0 12px 32px #1838290d;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font-size:16px;line-height:1.55}button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:var(--green)}.topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:24px;padding:12px clamp(16px,3vw,48px);background:#ffffffed;border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}.brand{display:flex;align-items:center;gap:10px;min-width:max-content;color:var(--ink);text-decoration:none;font-weight:850;font-size:20px;letter-spacing:-.04em}.brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--green);color:white;font-size:17px}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;line-height:1}.desktop-nav{display:flex;align-items:center;gap:4px;flex:1;overflow-x:auto}.nav-button{border:0;background:transparent;color:var(--muted);padding:9px 11px;border-radius:10px;font-size:13px;font-weight:700;white-space:nowrap}.nav-button:hover,.nav-button.active{background:var(--mint);color:var(--green-dark)}.top-status{font-size:12px;color:var(--muted);white-space:nowrap}.top-status span{color:var(--green);font-weight:750}.main{width:100%;padding:clamp(20px,3vw,42px) clamp(16px,4vw,64px) 90px}.page{max-width:1380px;margin:0 auto}.eyebrow{margin:0 0 7px;color:var(--green);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}h1,h2,h3,p{margin-top:0}h1{font-size:clamp(30px,4vw,48px);line-height:1.08;letter-spacing:-.045em;margin-bottom:12px}h2{font-size:21px;line-height:1.25;letter-spacing:-.025em;margin-bottom:12px}h3{font-size:16px;line-height:1.3;margin-bottom:7px}.intro{max-width:720px;color:var(--muted);font-size:17px}.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,.7fr);gap:22px;align-items:stretch;margin-bottom:22px}.hero-main{padding:clamp(24px,4vw,46px);background:var(--mint);border:1px solid #d3eadc;border-radius:24px}.hero-aside{padding:25px;border:1px solid var(--line);border-radius:24px;background:var(--paper);box-shadow:var(--shadow)}.card{padding:23px;border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:var(--shadow)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.stack{display:grid;gap:16px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.spread{justify-content:space-between}.muted,.small{color:var(--muted)}.small{font-size:13px}.label{display:grid;gap:7px;margin:14px 0;color:#3b4c42;font-size:13px;font-weight:750}.field,.textarea,.select{width:100%;border:1px solid #cbd8cf;border-radius:11px;padding:12px 13px;background:#fff;color:var(--ink);outline:none}.textarea{min-height:145px;resize:vertical}.field:focus,.textarea:focus,.select:focus{border-color:var(--green);box-shadow:0 0 0 3px #176b4a1a}.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 15px;border:1px solid transparent;border-radius:11px;background:var(--green);color:#fff;font-weight:750;text-decoration:none}.button:hover{background:var(--green-dark)}.button:disabled{opacity:.55;cursor:wait}.button-secondary{background:var(--mint);border-color:#d3eadc;color:var(--green-dark)}.button-secondary:hover{background:#d9efe2}.button-ghost{background:transparent;border-color:var(--line);color:var(--ink)}.button-ghost:hover{background:var(--wash)}.button-danger{background:#a82d25}.pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:var(--muted);font-size:12px;font-weight:750}.pill.green{background:var(--mint);border-color:#cfe8d8;color:var(--green-dark)}.pill.amber{background:var(--amber);border-color:#f1dfb8;color:#81510a}.pill.red{background:var(--red);border-color:#f1d0ca;color:#a52c22}.message{padding:13px 15px;border-radius:12px;background:var(--amber);color:#684b16}.message.error{background:var(--red);color:#8e261d}.message.success{background:var(--mint);color:var(--green-dark)}.list{display:grid;gap:10px;padding:0;list-style:none}.list li{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}.sample-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.sample{width:100%;text-align:left;padding:11px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font-size:13px;font-weight:700}.sample:hover{border-color:var(--green);background:var(--mint)}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.tabs .button{min-height:36px;padding:7px 12px}.result{margin-top:18px}.result-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.check-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.check-row:last-child{border-bottom:0}.check-row input{margin-top:5px;accent-color:var(--green)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stat{padding:17px;border:1px solid var(--line);border-radius:14px;background:#fff}.stat strong{display:block;font-size:25px;letter-spacing:-.04em}.stat span{font-size:12px;color:var(--muted)}.divider{border:0;border-top:1px solid var(--line);margin:18px 0}.notice-inline{font-size:13px;color:var(--muted)}.file-input{max-width:100%}.bottom-nav{display:none}.hidden{display:none!important}.course-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;padding:13px 0;border-bottom:1px solid var(--line)}.course-row:last-child{border:0}.badge{display:inline-flex;padding:5px 10px;border-radius:99px;background:var(--mint);color:var(--green-dark);font-size:12px;font-weight:800}.footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+    @media(max-width:980px){.topbar{gap:12px}.desktop-nav{gap:0}.nav-button{padding:8px}.top-status{display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:700px){body{font-size:15px}.topbar{position:relative;display:flex;justify-content:space-between;padding:11px 16px}.brand{font-size:19px}.desktop-nav{display:none}.main{padding:22px 15px calc(88px + env(safe-area-inset-bottom))}.hero{grid-template-columns:1fr;gap:13px}.hero-main{padding:25px 21px;border-radius:20px}.hero-aside,.card{padding:19px;border-radius:16px}.grid,.two-col{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sample-grid{grid-template-columns:1fr}.bottom-nav{position:fixed;z-index:8;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,1fr);padding:7px 6px calc(7px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#ffffffed;backdrop-filter:blur(14px)}.bottom-nav .nav-button{display:grid;justify-items:center;gap:1px;padding:6px 2px;font-size:10px}.bottom-nav .nav-button b{font-size:17px;line-height:1.1}.top-status{display:block;font-size:11px}.row .button{max-width:100%}h1{font-size:34px}}
+    @media(min-width:701px){.mobile-menu{display:none}}
+  </style>
+  <style>
+    :root{color-scheme:light;--ink:#0e1b3d;--ink2:#16285a;--brand-surface:#0e1b3d;--paper:#f5f6fa;--paper2:#e8ecf6;--blue:#2347d6;--amber:#f2a93b;--soft:#3f4a66;--line:#cbd3e6;--white:#fff;--muted:#59647d;--verified:#12805c;--needs:#8b5a0b;--suspicious:#a63b08;--confirmed:#a51f1f;--shadow:0 16px 42px rgb(14 27 61 / 8%);--font-heading:"Bricolage Grotesque","Arial",sans-serif;--font-body:"Public Sans","Arial",sans-serif}
+    @media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#f0f3ff;--ink2:#cbd5ff;--paper:#10182b;--paper2:#1b2740;--soft:#c5cee3;--line:#34415d;--white:#18233a;--muted:#b0bad0;--verified:#51d4a3;--needs:#ffcf75;--suspicious:#ffa276;--confirmed:#ff8585;--shadow:0 16px 42px rgb(0 0 0 / 24%)}}
+    html{min-width:320px;min-height:100%;scroll-behavior:smooth}
+    body{min-height:100vh;background:radial-gradient(circle at 8% 11%,rgb(242 169 59 / 12%),transparent 26rem),radial-gradient(circle at 90% 78%,rgb(35 71 214 / 8%),transparent 32rem),var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;text-rendering:optimizeLegibility}
+    button,a{-webkit-tap-highlight-color:transparent}button{color:inherit}a{color:inherit;text-decoration:none}img,svg{display:block}h1,h2,h3,h4{font-family:var(--font-heading);line-height:1.12;letter-spacing:-.025em}p:last-child{margin-bottom:0}
+    .citizen-layout{width:100%;min-height:100vh}.citizen-main{position:relative;width:100%;min-height:100vh;background:var(--paper)}
+    .app-header{position:sticky;z-index:20;top:0;display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:9px;min-height:62px;padding:12px 16px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(12px)}
+    .app-brand{flex:0 0 auto}.logo-mark{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-family:var(--font-heading);font-size:20px;font-weight:900;letter-spacing:-.04em}.logo-mark svg{color:var(--blue)}
+    .status-area{display:flex;width:100%;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:5px;font-size:11px}.status-chip,.mode-toggle{min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 9px;border:1px solid var(--line);border-radius:999px;background:var(--white);color:var(--soft);font-size:11px;font-weight:700;white-space:nowrap}.status-chip svg{flex:0 0 auto}.is-online svg{color:var(--verified)}.is-offline svg{color:var(--suspicious)}.mode-toggle{cursor:pointer}.toggle-dot{width:14px;height:14px;border:2px solid currentColor;border-radius:100%;background:transparent}.mode-on{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 20%,var(--white));color:var(--ink)}.mode-on .toggle-dot{background:var(--amber);border-color:var(--ink)}
+    .citizen-content{padding:20px 16px calc(92px + env(safe-area-inset-bottom))}.app-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px calc(92px + env(safe-area-inset-bottom));color:var(--muted);font-size:11px}.app-footer a{display:inline-flex;align-items:center;gap:5px;color:var(--blue);font-weight:700}
+    .tab-bar{position:fixed;z-index:30;right:0;bottom:0;left:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;min-height:72px;padding:7px max(8px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border-top:1px solid var(--line);background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(14px)}
+    .tab-link{min-width:48px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:13px;background:transparent;color:var(--muted);font-size:10px;font-weight:700;cursor:pointer}.tab-link:hover{background:var(--paper2);color:var(--ink)}.tab-active{background:color-mix(in srgb,var(--blue) 10%,var(--paper));color:var(--blue)}.more-wrap{position:relative;display:flex;justify-content:center}.more-menu{position:absolute;right:-3px;bottom:calc(100% + 10px);width:min(250px,85vw);padding:7px;border:1px solid var(--line);border-radius:18px;background:var(--white);box-shadow:var(--shadow)}.more-menu button{min-height:44px;display:flex;align-items:center;width:100%;padding:9px 12px;border:0;border-radius:12px;background:transparent;text-align:left;font-weight:600}.more-menu button:hover{background:var(--paper2)}
+    .stack{display:flex;flex-direction:column;gap:16px}.hero{position:relative;display:block;overflow:hidden;padding:25px 22px;border-radius:24px;background:var(--brand-surface);color:#fff}.hero::after{position:absolute;right:-30px;bottom:-50px;width:160px;height:160px;border:1px solid rgb(255 255 255 / 13%);border-radius:40px;content:"";transform:rotate(45deg);pointer-events:none}.hero .eyebrow{color:#f6c56e}.hero h1{max-width:15ch;margin:7px 0 10px;font-size:clamp(30px,8vw,40px)}.hero p{max-width:37ch;margin-bottom:0;color:#dce5ff}.hero .button{position:relative;z-index:1;margin-top:20px}.hero-soft{background:var(--paper2);color:var(--ink)}.hero-soft p{color:var(--soft)}.hero-soft .eyebrow{color:var(--blue)}
+    .eyebrow{color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}.card,.panel,.result-card{display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--white);box-shadow:0 5px 18px rgb(14 27 61 / 4%)}.card h2,.card h3,.panel h2,.result-card h2,.result-card h3{margin-bottom:0}.card p,.panel p{color:var(--soft)}.muted{color:var(--muted)}.small{font-size:13px}.row{display:flex;align-items:center;gap:10px}.spread{justify-content:space-between}.wrap{flex-wrap:wrap}
+    .grid-2,.two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid-3,.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.button{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:10px 15px;border:1px solid transparent;border-radius:14px;background:var(--blue);color:#fff;font-weight:800;cursor:pointer;transition:transform .16s ease,background .16s ease}.button:hover{background:#1c3bb6;transform:translateY(-1px)}.button:disabled{opacity:.58;cursor:not-allowed;transform:none}.button-secondary{border-color:var(--line);background:var(--paper2);color:var(--ink)}.button-secondary:hover{background:var(--line)}.button-ghost{border-color:var(--line);background:transparent;color:var(--ink)}.button-ghost:hover{background:var(--paper2)}.button-danger{background:var(--confirmed)}.button-block{width:100%}
+    .field,.select,.textarea{width:100%;min-height:48px;padding:11px 13px;border:1px solid var(--line);border-radius:13px;background:var(--paper);color:var(--ink)}.field:focus,.select:focus,.textarea:focus{border-color:var(--blue);outline:3px solid color-mix(in srgb,var(--blue) 20%,transparent)}.textarea{min-height:150px;resize:vertical}.label{display:flex;flex-direction:column;gap:6px;color:var(--ink);font-size:13px;font-weight:700}.helper{color:var(--muted);font-size:12px;font-weight:400}.pill{min-height:32px;display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--soft);font-size:12px;font-weight:800}.v-verified,.pill.green{border-color:color-mix(in srgb,var(--verified) 35%,var(--line));background:color-mix(in srgb,var(--verified) 12%,var(--white));color:var(--verified)}.v-needs,.pill.amber{border-color:color-mix(in srgb,var(--needs) 35%,var(--line));background:color-mix(in srgb,var(--needs) 12%,var(--white));color:var(--needs)}.v-suspicious,.v-confirmed,.pill.red{border-color:color-mix(in srgb,var(--confirmed) 35%,var(--line));background:color-mix(in srgb,var(--confirmed) 12%,var(--white));color:var(--confirmed)}
+    .message{padding:13px 15px;border:1px solid var(--line);border-radius:15px;background:var(--paper2);color:var(--soft)}.message-warning{border-color:color-mix(in srgb,var(--suspicious) 42%,var(--line));background:color-mix(in srgb,var(--suspicious) 10%,var(--white));color:var(--ink)}.message-error{border-color:color-mix(in srgb,var(--confirmed) 35%,var(--line));background:color-mix(in srgb,var(--confirmed) 9%,var(--white));color:var(--confirmed)}.message-success{border-color:color-mix(in srgb,var(--verified) 32%,var(--line));background:color-mix(in srgb,var(--verified) 9%,var(--white));color:var(--ink)}
+    .list{display:flex;flex-direction:column;gap:10px;padding:0;margin:0;list-style:none}.list li{display:flex;gap:10px;align-items:flex-start}.check-row{min-height:48px;display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;cursor:pointer}.check-row input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--blue)}.sample-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.sample-button,.sample{min-height:100px;display:flex;flex-direction:column;justify-content:space-between;gap:9px;padding:12px;border:1px solid var(--line);border-radius:15px;background:var(--paper);text-align:left;font-size:13px;font-weight:800;cursor:pointer}.sample-button:hover,.sample:hover{border-color:var(--blue);background:var(--paper2)}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:15px;background:var(--paper2)}.tabs .button{min-height:42px;border:0;border-radius:11px;background:transparent;color:var(--soft);font-size:12px}.tabs .button.active,.tabs .button[aria-selected="true"]{background:var(--white);color:var(--blue);box-shadow:0 2px 6px rgb(14 27 61 / 8%)}.result{margin-top:18px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.stat,.metric{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--white)}.stat strong,.metric strong{display:block;font-family:var(--font-heading);font-size:29px;line-height:1.1}.stat span,.metric span{color:var(--muted);font-size:12px}.footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+    @media(min-width:768px){.citizen-main{display:flex;min-height:100vh;flex-direction:column;background:transparent}.app-header{display:flex;order:0;align-items:center;justify-content:space-between;min-height:72px;padding:12px clamp(24px,5vw,72px)}.status-area{width:auto;justify-content:flex-end}.tab-bar{position:sticky;z-index:19;top:72px;order:1;display:flex;width:100%;min-height:64px;justify-content:center;gap:clamp(12px,3vw,36px);padding:8px 24px;border:0;border-bottom:1px solid var(--line)}.tab-link{min-width:88px;min-height:44px;flex-direction:row;gap:8px;padding:8px 12px;font-size:13px}.more-wrap{align-items:center}.more-menu{top:calc(100% + 8px);right:0;bottom:auto}.citizen-content{order:2;width:100%;padding:clamp(28px,4vw,52px) clamp(24px,4vw,72px) 44px}.app-footer{order:3;width:100%;padding:0 clamp(24px,4vw,72px) 28px}.grid-campaigns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+    @media(min-width:1100px){.hero{padding:40px}.hero h1{max-width:20ch;font-size:clamp(42px,4vw,56px)}.home-shortcut{min-height:230px}.grid-campaigns{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:767px){.app-header{padding:12px 16px}.logo-mark{font-size:17px}.status-area{justify-content:flex-start;gap:6px}.status-chip,.mode-toggle{min-height:36px;padding:6px 9px;font-size:11px}.citizen-content{padding:20px 16px calc(92px + env(safe-area-inset-bottom))}.app-footer{align-items:flex-start;flex-direction:column;padding:0 16px calc(92px + env(safe-area-inset-bottom))}.card,.panel,.result-card{padding:16px;border-radius:17px}.grid-2,.grid-3,.field-grid,.sample-grid,.study-results,.grid-campaigns,.grid,.two-col{grid-template-columns:1fr}.hero{padding:22px 18px;border-radius:20px}.hero h1{font-size:clamp(30px,8vw,40px)}.tab-link{min-width:0;min-height:52px;width:100%}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .steps{display:flex;flex-direction:column;gap:8px}.step{display:flex;gap:10px;align-items:flex-start}.step-icon{width:24px;height:24px;display:grid;flex:0 0 auto;place-items:center;border-radius:50%;background:var(--paper2);color:var(--blue)}.step-icon svg{width:18px;height:18px}.roadmap-number{width:28px;height:28px;display:grid;flex:0 0 auto;place-items:center;border-radius:50%;background:var(--paper2);color:var(--blue);font-weight:800}.disclaimer{padding:12px 14px;border-radius:14px;background:var(--paper2);color:var(--soft);font-size:12px}.home-shortcut{min-height:200px;color:var(--ink)}.home-shortcut .call-link{margin-top:auto}.call-link{color:var(--blue);font-weight:800;text-decoration:underline;text-underline-offset:2px}.app-footer button{padding:0;border:0;background:transparent;cursor:pointer;font-family:inherit}
+    .console-header{position:sticky;z-index:20;top:0;display:flex;align-items:center;justify-content:space-between;min-height:70px;padding:10px clamp(16px,4vw,56px);border-bottom:1px solid var(--line);background:var(--paper)}.console-back{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--blue);font-weight:700;cursor:pointer}.console-content{width:100%;padding:24px clamp(16px,4vw,56px) 60px}.console-hero{display:flex;flex-wrap:wrap;justify-content:space-between;gap:18px;align-items:flex-end;padding:28px;border-radius:24px;background:var(--brand-surface);color:#fff}.console-hero h1{margin:5px 0 8px;font-size:clamp(32px,5vw,48px)}.console-hero p{max-width:60ch;margin:0;color:#dce5ff}.live-dot{width:9px;height:9px;display:inline-block;border-radius:50%;background:var(--verified);box-shadow:0 0 0 5px color-mix(in srgb,var(--verified) 12%,transparent)}.empty-state{padding:22px;border:1px dashed var(--line);border-radius:16px;color:var(--muted);text-align:center}
+  </style>
+</head>
+<body>
+  <div class="citizen-layout"><div class="citizen-main">
+    <header class="app-header">
+      <a class="app-brand" href="#home" aria-label="VULA home"><span class="logo-mark" aria-label="VULA"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/><path d="m9 12 2 2 4-4"/></svg><span>VULA</span></span></a>
+      <div id="status-area" class="status-area" aria-label="VULA status"></div>
+    </header>
+    <header id="console-header" class="console-header hidden">
+      <a class="brand-lockup app-brand" href="#home" aria-label="VULA home"><span class="logo-mark" aria-label="VULA"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/><path d="m9 12 2 2 4-4"/></svg><span>VULA</span></span></a>
+      <button class="console-back" type="button" data-route="home">Citizen app ↗</button>
+    </header>
+    <main id="app" class="citizen-content" tabindex="-1"></main>
+    <nav id="main-nav" class="tab-bar" aria-label="Main navigation"></nav>
+    <footer class="app-footer"><button class="call-link small" type="button" data-route="about">Responsible AI <span aria-hidden="true">↗</span></button><span>VULA prepares. You apply on the official page.</span></footer>
+  </div></div>
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "vula-standalone-v1";
+      const subjects = ["Mathematics","Mathematical Literacy","English","Physical Sciences","Life Sciences","Geography","Information Technology","Business Studies","Accounting","History","Economics"];
+      const provinces = ["Eastern Cape","Free State","Gauteng","KwaZulu-Natal","Limpopo","Mpumalanga","Northern Cape","North West","Western Cape"];
+      const routes = [
+        ["home","Home","⌂"],["check","Check","✓"],["study","Study","▤"],["prepare","Prepare","☷"],["journey","Journey","↗"],["business","Business","◇"],["radar","Radar","◉"],["issuer","Issuer","▣"],["settings","Settings","⚙"],["about","About","i"],["more","More","•••"]
+      ];
+      const samples = [
+        {id:"hostess",label:"Overseas hostess job",text:"HOSTESS JOBS DUBAI. Free flight + accommodation. Salary $2000/month. No experience needed. Pay R350 registration fee and WhatsApp your ID copy to 073 555 0101. Limited spots!!"},
+        {id:"retail",label:"Retail learnership",text:"Learnership: Retail Operations NQF 3 at Sunrise Retail Holdings. Open to unemployed youth aged 18-30 with matric. Apply at https://careers.sunriseyouth.gov.za/apply . No fee is charged at any stage. Closing date 30 November 2026."},
+        {id:"unknown",label:"Bursary from an unknown employer",text:"Shop assistant needed in Mamelodi. Send your CV on WhatsApp to 082 555 0107. Interviews on Friday at the shop."},
+        {id:"nsfas",label:"NSFAS fee request",text:"NSFAS 2027 applications OPEN. Pay R200 admin fee to secure your funding. Send ID and proof of residence on WhatsApp 061 555 0102. 100% guaranteed approval."},
+        {id:"impersonation",label:"Fictional issuer impersonation",text:"Sunrise Youth Fund bursary 2027! Pay R200 admin fee to secure funding. Send ID on WhatsApp 061 555 0102."},
+        {id:"stamped",label:"Stamped bursary (demo)",text:""}
+      ];
+      const emptyData = () => ({settings:{apiBase:"http://localhost:8000",adminToken:"",supabaseUrl:"",supabaseKey:"",under18:false},profile:{marks:{},province:"",age:"",household_income:"",documents_ready:[]},history:[],checklists:[],lastResult:null,radar:null,issuers:[],posters:[]});
+      let data;
+      try { data = Object.assign(emptyData(), JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}")); }
+      catch (error) { console.error("Could not read VULA local data.", error); data = emptyData(); }
+      data.settings = Object.assign(emptyData().settings, data.settings || {});
+      data.profile = Object.assign(emptyData().profile, data.profile || {});
+      data.history = Array.isArray(data.history) ? data.history : [];
+      data.checklists = Array.isArray(data.checklists) ? data.checklists : [];
+      data.apiReady = false;
+      let route = location.hash.slice(1) || "home";
+      let checkMode = "text";
+      let selectedImage = null;
+      const app = document.getElementById("app");
+      const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+      const uuid = () => {
+        if (crypto.randomUUID) return crypto.randomUUID();
+        if (!crypto.getRandomValues) throw new Error("This browser cannot create secure local IDs.");
+        const bytes=crypto.getRandomValues(new Uint8Array(16));
+        bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+        return Array.from(bytes,(value,index)=>[4,6,8,10].includes(index)?"-"+value.toString(16).padStart(2,"0"):value.toString(16).padStart(2,"0")).join("");
+      };
+      const save = () => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+        catch (error) { console.error("Could not save VULA local data.", error); announce("Could not save local data. Check this browser's storage settings.", "error"); }
+      };
+      const announce = (text, kind) => {
+        const node = document.getElementById("global-notice");
+        if (node) { node.className = "message " + (kind || ""); node.textContent = text; node.hidden = false; }
+      };
+      const scrub = value => String(value || "").replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,"[email removed]").replace(/(?:\+?27|0)\s?(?:\d[\s-]?){8,10}\b/g,"[number removed]").replace(/\b\d{13}\b/g,"[ID number removed]").slice(0,500);
+      const base = () => data.settings.apiBase.trim().replace(/\/+$/,"");
+      async function api(path, options) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 25000);
+        const headers = Object.assign({}, options && options.headers || {});
+        if (options && options.body !== undefined) headers["Content-Type"] = "application/json";
+        if (data.settings.adminToken) headers["x-vula-admin"] = data.settings.adminToken;
+        try {
+          const response = await fetch(base() + path, {method: options && options.method || "GET", headers, body: options && options.body !== undefined ? JSON.stringify(options.body) : undefined, signal:controller.signal});
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            const failure=new Error(payload.error||payload.detail||payload.message||("Request failed ("+response.status+")."));
+            failure.status=response.status;
+            throw failure;
+          }
+          return payload;
+        } catch (error) {
+          if (error.name === "AbortError") throw new Error("The VULA service took too long to respond.");
+          if (error instanceof TypeError) throw new Error("Could not reach the VULA service. Check the API address and your connection.");
+          throw error;
+        } finally { clearTimeout(timeout); }
+      }
+      const tabRoutes = routes.filter(item=>["check","study","prepare","journey"].includes(item[0]));
+      const moreRoutes = routes.filter(item=>["business","radar","issuer","settings","about"].includes(item[0]));
+      let moreOpen = false;
+      function iconSvg(name,size) {
+        const paths={
+          check:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/><path d="m9 12 2 2 4-4"/>',
+          study:'<path d="M12 7v14"/><path d="M3 18V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v13"/><path d="M3 18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2"/><path d="m9 12 2 2 4-4"/>',
+          prepare:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>',
+          cloud:'<path d="M20 16.2A4.5 4.5 0 0 0 18.5 7h-1.1A7 7 0 1 0 4 15.3"/><path d="M8 16a4 4 0 0 1 7.5 2"/><path d="M12 13v9"/>',
+          cloudOff:'<path d="m2 2 20 20"/><path d="M5.6 5.6A7 7 0 0 0 7 19h9"/><path d="M15.5 15.5A4.5 4.5 0 0 0 18 7h-1.1A7 7 0 0 0 9 3.1"/>',
+          journey:'<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><path d="m12 2 3 3-3 3"/>',
+          more:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'
+        };
+        return '<svg aria-hidden="true" width="'+(size||20)+'" height="'+(size||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||'')+'</svg>';
+      }
+      function navMarkup(container) {
+        const activeMore=moreRoutes.some(item=>item[0]===route);
+        container.innerHTML=tabRoutes.map(([id,label])=>'<button class="tab-link '+(route===id?'tab-active':'')+'" type="button" data-route="'+id+'" aria-current="'+(route===id?'page':'false')+'">'+iconSvg(id,20)+'<span>'+esc(label)+'</span></button>').join("")+
+          '<div class="more-wrap"><button class="tab-link '+(activeMore?'tab-active':'')+'" type="button" data-action="toggle-more" aria-expanded="'+moreOpen+'" aria-haspopup="menu">'+iconSvg("more",20)+'<span>More</span></button>'+
+          '<div class="more-menu '+(moreOpen?'':'hidden')+'" role="menu">'+moreRoutes.map(([id,label])=>'<button type="button" role="menuitem" data-route="'+id+'">'+esc(({business:"Business roadmaps",radar:"Live Radar",issuer:"Issuer console",about:"About VULA"})[id]||label)+'</button>').join("")+'</div></div>';
+      }
+      function renderStatus() {
+        const area=document.getElementById("status-area");
+        const online=navigator.onLine;
+        area.innerHTML='<span class="status-chip '+(online?'is-online':'is-offline')+'">'+iconSvg(online?'cloud':'cloudOff',14)+(online?'Online':'Offline')+'</span><span class="status-chip" title="'+(data.apiReady?'API reachable':'API not reachable')+'">'+iconSvg('check',14)+(data.apiReady?'API ready':'API unavailable')+'</span><button class="mode-toggle '+(data.settings.under18?'mode-on':'')+'" type="button" role="switch" aria-checked="'+Boolean(data.settings.under18)+'" data-action="toggle-grade"><span class="toggle-dot" aria-hidden="true"></span><span>Grade 10–11 mode</span></button>';
+      }
+      async function refreshHealth() {
+        try { await api("/api/health"); data.apiReady=true; }
+        catch { data.apiReady=false; }
+        renderStatus();
+      }
+      const title = (eyebrow, heading, intro) => '<div class="hero hero-soft"><p class="eyebrow">'+esc(eyebrow)+'</p><h1>'+esc(heading)+'</h1><p>'+esc(intro)+'</p></div>';
+      const page = (content) => { app.innerHTML = '<section class="stack">'+content+'<div id="global-notice" class="message hidden" role="status" hidden></div></section>'; };
+      function renderHome() {
+        page('<div class="hero"><p class="eyebrow">Your next opportunity, made clearer</p><h1>Check it before you reply.</h1><p>Opportunity posters move fast. Take a moment to check the signs, understand the ask and make a plan that feels right for you.</p><button class="button" data-route="check">'+iconSvg("check",18)+' Check a poster '+iconSvg("journey",17)+'</button></div><div class="grid-3"><a class="card home-shortcut" href="#check" data-route="check"><span class="step-icon">'+iconSvg("check",20)+'</span><h2>Check</h2><p class="small">Spot warning signs before you reply.</p><span class="call-link small">Explore →</span></a><a class="card home-shortcut" href="#study" data-route="study"><span class="step-icon">'+iconSvg("study",20)+'</span><h2>Study</h2><p class="small">Explore options using your marks.</p><span class="call-link small">Explore →</span></a><a class="card home-shortcut" href="#prepare" data-route="prepare"><span class="step-icon">'+iconSvg("prepare",20)+'</span><h2>Prepare</h2><p class="small">Build a checklist and keep your next steps close.</p><span class="call-link small">Explore →</span></a></div><section class="card"><p class="eyebrow">How VULA works</p><div class="steps"><div class="step"><span class="roadmap-number">01</span><div><strong>Read</strong><p class="small muted">Paste the poster or add a screenshot.</p></div></div><div class="step"><span class="roadmap-number">02</span><div><strong>Check</strong><p class="small muted">VULA checks the wording, sources and known patterns.</p></div></div><div class="step"><span class="roadmap-number">03</span><div><strong>Explain</strong><p class="small muted">Get clear reasons and a practical next step.</p></div></div></div><div class="disclaimer">VULA never promises funding or submits an application. Always apply on the organisation’s official page.</div></section>');
+      }
+      function renderHistoryRows(rows) {
+        return '<ul class="list">'+rows.map(item=>'<li class="row spread"><div><strong>'+esc(item.title||"Opportunity check")+'</strong><div class="small">'+esc(item.checkedAt||"")+' · '+esc((item.verdict||"needs_verification").replaceAll("_"," "))+'</div><div class="small">'+esc(item.snippet||"")+'</div></div><button class="button button-ghost" data-action="save-checklist" data-id="'+esc(item.id)+'">Prepare</button></li>').join("")+'</ul>';
+      }
+      function renderCheck() {
+        const sampleButtons=samples.map((sample,index)=>'<button class="sample-button" type="button" data-action="sample" data-index="'+index+'"><span>'+esc(sample.label)+'</span><span class="call-link small">'+(sample.id==="stamped"?"Use stamp":"Use sample")+' →</span></button>').join("");
+        page(title("Check","Is this opportunity real?","Paste a poster, add a screenshot or check a VULA stamp. VULA explains the signs; it never judges a person.")+'<section class="card"><div class="tabs" role="tablist" aria-label="Check input type"><button class="button '+(checkMode==="text"?"active":"")+'" role="tab" aria-selected="'+(checkMode==="text")+'" data-mode="text">Paste text</button><button class="button '+(checkMode==="image"?"active":"")+'" role="tab" aria-selected="'+(checkMode==="image")+'" data-mode="image">Screenshot</button><button class="button '+(checkMode==="stamp"?"active":"")+'" role="tab" aria-selected="'+(checkMode==="stamp")+'" data-mode="stamp">Scan stamp</button></div><form id="check-form" class="'+(checkMode==="text"?"":"hidden")+'"><label class="label" for="poster-text">Poster text or link<span class="helper">Remove personal phone numbers before sharing. VULA does not need them.</span><textarea class="textarea" id="poster-text" name="text" placeholder="Paste the opportunity poster text here…">'+esc(window.pendingText||"")+'</textarea></label><div class="card"><p class="eyebrow">Try a fictional sample</p><div class="sample-grid">'+sampleButtons+'</div></div><button class="button button-block" type="submit">Check this poster</button><div class="result" id="check-result"></div></form><form id="image-form" class="'+(checkMode==="image"?"":"hidden")+'"><label class="file-drop">Add a poster screenshot<input class="file-input" type="file" id="poster-image" accept="image/*"></label><p class="small">Images are sent only to the configured VULA service.</p><button class="button button-block" type="submit">Check this poster</button><div class="result" id="image-result"></div></form><form id="verify-form" class="'+(checkMode==="stamp"?"":"hidden")+'"><label class="label" for="stamp-code">VULA stamp code or link<input class="field" id="stamp-code" value="'+esc(window.pendingStamp||"")+'" placeholder="Paste a VULA verification link or code" required></label><button class="button button-block" type="submit">Verify stamp</button><div class="result" id="verify-result"></div></form></section>');
+      }
+      function verdictClass(verdict) {
+        if (verdict==="verified" || verdict==="qualify") return "green";
+        if (verdict==="suspicious" || verdict==="confirmed_scam" || verdict==="not_yet") return "red";
+        return "amber";
+      }
+      function renderResult(result, original) {
+        const verdict=result.verdict||"needs_verification";
+        const reasons=Array.isArray(result.reasons)?result.reasons:[];
+        const next=Array.isArray(result.next_steps)?result.next_steps:[];
+        const evidence=Array.isArray(result.evidence)?result.evidence:[];
+        const checklist=Array.isArray(result.checklist)?result.checklist:[];
+        const record={id:uuid(),cloudId:uuid(),verdict,title:result.claims&&result.claims.employer||"Opportunity check",snippet:scrub(original),opportunityType:result.claims&&result.claims.opportunity_type||"other",checkedAt:new Date().toISOString(),checklist};
+        data.history.unshift(record);data.history=data.history.slice(0,100);data.lastResult=record;save();
+        const list=(items)=>items.length?'<ul class="list">'+items.map(item=>'<li>'+esc(typeof item==="string"?item:item.item||JSON.stringify(item))+'</li>').join("")+'</ul>':'<p class="muted">No additional details were returned.</p>';
+        const resultHtml='<section class="card"><div class="result-header"><span class="pill '+verdictClass(verdict)+'">'+esc(verdict.replaceAll("_"," "))+'</span><h2 style="margin:0">'+esc(record.title)+'</h2></div><p class="small">This result is an assessment, not a guarantee or official endorsement.</p><h3>Why</h3>'+list(reasons)+'<h3>What to do next</h3>'+list(next)+(evidence.length?'<h3>Evidence checks</h3>'+list(evidence.map(item=>(item.check||"Check")+": "+(item.result||"")+(item.source?" · "+item.source:""))):'')+'<div class="row"><button class="button button-secondary" data-action="save-checklist" data-id="'+esc(record.id)+'">Save a preparation checklist</button><button class="button button-ghost" data-route="journey">View saved checks</button></div></section>';
+        window.lastResultHtml=resultHtml;
+        return resultHtml;
+      }
+      function offlineResult(text) {
+        const flags=[];
+        if (/\b(pay|fee|deposit|registration|admin)\b.{0,50}\b(r\d+|fee|deposit|payment)\b/i.test(text) || /\b(upfront|registration fee|admin fee)\b/i.test(text)) flags.push("The message appears to request an upfront payment.");
+        if (/\b(guaranteed|100% guaranteed|limited spots|act now)\b/i.test(text)) flags.push("The message uses high-pressure or guaranteed-outcome language.");
+        if (/\b(whatsapp|send your id|send your cv)\b/i.test(text)) flags.push("It asks you to share documents or use a direct messaging channel.");
+        if (!flags.length) flags.push("No basic warning phrase was detected. That does not prove the opportunity is safe.");
+        return {verdict:"needs_verification",reasons:flags,next_steps:["Confirm the opportunity on the organisation's official website or contact channel.","Never pay a fee or send identity documents until you have independently verified the source."],evidence:[],checklist:null};
+      }
+      function renderStudy() {
+        const marks=data.profile.marks||{};
+        const markFields=subjects.map(subject=>'<label class="label">'+esc(subject)+' (%)<input class="field" type="number" min="0" max="100" step="1" name="mark:'+esc(subject)+'" value="'+esc(marks[subject]??"")+'" placeholder="0–100"></label>').join("");
+        page(title("Discover","What could I study with my marks?","Enter your school subjects and results to explore illustrative options. Confirm every requirement with the institution.")+'<div class="two-col"><form id="study-form" class="card"><h2>Your school profile</h2><div class="two-col">'+markFields+'</div><div class="two-col"><label class="label">Province<select class="select" name="province"><option value="">Any province</option>'+provinces.map(p=>'<option '+(data.profile.province===p?"selected":"")+'>'+esc(p)+'</option>').join("")+'</select></label><label class="label">Age<input class="field" name="age" type="number" min="12" max="100" value="'+esc(data.profile.age||"")+'"></label><label class="label">Household income (R/month)<input class="field" name="income" type="number" min="0" value="'+esc(data.profile.household_income||"")+'"></label></div><button class="button" type="submit">Calculate my options</button><div id="study-result" class="result"></div></form><aside class="card"><p class="eyebrow">A useful estimate</p><h2>APS is one part of your application</h2><p class="muted">Institutions may calculate points differently. Check the current official requirements, subjects, deadlines and funding rules for each institution.</p><p class="message">This planner is not an admission decision and does not guarantee funding.</p></aside></div>');
+      }
+      function renderCourses(response) {
+        if(!response)return "";
+        const aps=response.aps||{};
+        const groups=response.courses||{};
+        const rows=(items)=>Array.isArray(items)&&items.length?items.map(item=>'<div class="course-row"><div><strong>'+esc(item.course||item.institution||"Course")+'</strong><div class="small">'+esc(item.institution||"")+' · '+esc(item.province||"")+'</div><div class="small">Funding: '+esc(item.funding||"Check institution")+'</div></div><span class="pill">'+esc(item.min_aps||"—")+' APS</span></div>').join(""):'<p class="muted">No matches in this group.</p>';
+        return '<section class="card"><div class="stats"><div class="stat"><strong>'+esc(aps.aps??"—")+'</strong><span>estimated APS</span></div><div class="stat"><strong>'+esc((groups.realistic||[]).length)+'</strong><span>possible matches</span></div><div class="stat"><strong>'+esc((groups.stretch||[]).length)+'</strong><span>stretch options</span></div><div class="stat"><strong>'+esc((groups.not_yet||[]).length)+'</strong><span>requirements to review</span></div></div><p class="small" style="margin-top:14px">'+esc(aps.note||groups.disclaimer||"Verify requirements with each institution.")+'</p><h2>Possible matches</h2>'+rows(groups.realistic)+'<h2 style="margin-top:20px">Stretch options</h2>'+rows(groups.stretch)+'<h2 style="margin-top:20px">Requirements to work toward</h2>'+rows(groups.not_yet)+'</section>';
+      }
+      function renderPrepare() {
+        page(title("Prepare","Keep the next steps moving","Turn a verified opportunity into manageable steps. Your checklist progress is saved on this device.")+(data.checklists.length?'<div class="stack">'+data.checklists.map((list,index)=>'<section class="card"><div class="row spread"><div><span class="pill '+verdictClass(list.verdict||"needs_verification")+'">'+esc(list.kind||"opportunity")+'</span><h2 style="margin:8px 0 2px">'+esc(list.title)+'</h2><p class="small">'+esc(list.organization||"")+'</p></div><button class="button button-ghost" data-action="delete-list" data-index="'+index+'">Delete</button></div>'+(list.items||[]).map((item,itemIndex)=>'<label class="check-row"><input type="checkbox" data-action="toggle-item" data-list="'+index+'" data-item="'+itemIndex+'" '+(item.done?"checked":"")+'><span>'+esc(item.label||item.item||item)+'</span></label>').join("")+'</section>').join("")+'</div>':'<section class="card"><h2>No checklists saved yet</h2><p class="muted">Run a check, then choose “Save a preparation checklist” to start your plan.</p><button class="button" data-route="check">Check an opportunity</button></section>')+'<section class="card" style="margin-top:16px"><h2>Useful documents to prepare</h2><div class="two-col"><ul class="list"><li>Certified ID or birth certificate, if required</li><li>Latest school results or qualifications</li></ul><ul class="list"><li>Proof of residence, if requested</li><li>CV and references for job applications</li></ul></div><p class="small">Only share documents through an independently verified official application channel.</p></section>');
+      }
+      function renderJourney() {
+        page(title("Journey","Your activity, at a glance","See checks you have saved and return to the next actions you chose.")+'<div class="stats"><div class="stat"><strong>'+data.history.length+'</strong><span>opportunities checked</span></div><div class="stat"><strong>'+data.checklists.length+'</strong><span>active checklists</span></div><div class="stat"><strong>'+data.checklists.reduce((sum,list)=>sum+(list.items||[]).filter(item=>item.done).length,0)+'</strong><span>steps completed</span></div><div class="stat"><strong>'+new Set(data.history.map(item=>item.opportunityType)).size+'</strong><span>opportunity types</span></div></div><section class="card" style="margin-top:16px"><div class="row spread"><h2>Recent checks</h2><button class="button button-ghost" data-route="check">New check</button></div>'+(data.history.length?renderHistoryRows(data.history):'<p class="muted">No checks saved yet.</p>')+'</section>');
+      }
+      function renderBusiness() {
+        page(title("Business","Build a safer business plan","A practical path from idea to first customers. Check local rules and seek advice before making financial commitments.")+'<div class="grid">'+[['1 · Explore','Describe your idea, the people it helps and the problem it solves. Ask potential customers what they need.'],['2 · Plan','Estimate start-up costs, pricing, monthly expenses and a realistic break-even point. Keep personal and business money separate.'],['3 · Register','Confirm the correct registration, tax and licensing steps with official South African government sources. Requirements depend on the business.'],['4 · Fund carefully','Compare grants, loans and support programmes using official sources. Never pay an agent who promises guaranteed funding.'],['5 · Start small','Test with a small group of customers, track income and expenses, and improve your offer.'],['6 · Protect yourself','Use written agreements, strong passwords and official payment channels. Get professional advice for contracts and tax.']].map(([heading,text])=>'<article class="card"><span class="badge">'+esc(heading)+'</span><p style="margin-top:13px" class="muted">'+esc(text)+'</p></article>').join("")+'</div><section class="card" style="margin-top:16px"><h2>Your business checklist</h2><button class="button" data-action="business-checklist">Create a business checklist</button></section>');
+      }
+      function renderRadar() {
+        const stats=data.radar&&data.radar.stats||{};
+        const clusters=data.radar&&data.radar.clusters||[];
+        page('<div class="console-hero"><div><p class="eyebrow">VULA · community safety</p><h1>Live Radar</h1><p>Anonymous, combined patterns from posters checked by VULA. It shows repeated wording and safety signals, not individual learners.</p></div><div class="row"><span class="live-dot"></span> Live updates</div></div><div class="row" style="margin:16px 0"><button class="button" data-action="load-radar">Refresh Radar</button><span class="small">Admin actions require a token configured in Settings.</span></div>'+(data.radar&&data.radar.error?'<p class="message message-error">'+esc(data.radar.error)+'</p>':'')+'<div class="stats"><div class="stat"><strong>'+esc(stats.checks??"—")+'</strong><span>Posters checked</span></div><div class="stat"><strong>'+esc(stats.campaigns??"—")+'</strong><span>Campaigns</span></div><div class="stat"><strong>'+esc(stats.repeat_campaigns??"—")+'</strong><span>Repeat campaigns</span></div><div class="stat"><strong>'+esc(stats.posters_in_repeats??"—")+'</strong><span>Posters in repeats</span></div></div><section class="card" style="margin-top:16px"><h2>Campaign patterns</h2>'+(clusters.length?'<ul class="list">'+clusters.map(item=>'<li><div class="row spread"><strong>Pattern '+esc(item.id)+'</strong><span class="pill">'+esc(item.count||0)+' reports</span></div><p class="small">'+esc(item.sample||"No public sample available")+'</p><p class="small">Top warning signs: '+esc((item.top_flags||[]).join(", ")||"None listed")+'</p>'+(!item.confirmed&&data.settings.adminToken?'<button class="button button-danger" data-action="confirm-cluster" data-id="'+esc(item.id)+'">Confirm as scam</button>':item.confirmed?'<span class="pill red">Confirmed scam</span>':'')+'</li>').join("")+'</ul>':'<p class="empty-state">No campaign patterns have been returned yet.</p>')+'<div class="row"><button class="button button-danger" data-action="reset-radar">Reset demo data</button></div></section>');
+      }
+      function renderIssuer() {
+        page('<div class="console-hero"><div><p class="eyebrow">VULA · issuer tools</p><h1>Issuer console</h1><p>Publish a verifiable opportunity and manage your organisation’s stamps.</p></div></div><div class="two-col"><form id="issuer-form" class="card"><h2>Register an issuer</h2><label class="label">Organisation name<input class="field" name="name" required></label><label class="label">Type<input class="field" name="kind" placeholder="Bursary provider, employer..." required></label><label class="label">Official website domain<input class="field" name="domain" placeholder="example.org.za" required></label><label class="label">Contact email<input class="field" name="contact_email" type="email" required></label><button class="button" type="submit">Register issuer</button><div id="issuer-result" class="result"></div></form><form id="poster-form" class="card"><h2>Issue a stamped poster</h2><label class="label">Issuer<select class="select" name="issuer_id" required><option value="">Load issuers first</option>'+data.issuers.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.name)+'</option>').join("")+'</select></label><label class="label">Opportunity title<input class="field" name="title" required></label><label class="label">Official application URL<input class="field" name="url" type="url" required></label><label class="label">Deadline<input class="field" name="deadline" type="date"></label><button class="button" type="submit">Issue stamp</button><div id="poster-result" class="result"></div></form></div><section class="card" style="margin-top:16px"><div class="row spread"><h2>Issuer records</h2><button class="button button-ghost" data-action="load-issuers">Refresh</button></div>'+(data.issuers.length?'<ul class="list">'+data.issuers.map(item=>'<li><strong>'+esc(item.name)+'</strong><div class="small">'+esc(item.kind)+' · '+esc(item.domain)+' · '+esc(item.status)+'</div></li>').join("")+'</ul>':'<p class="muted">No issuer records loaded.</p>')+'</section>');
+      }
+      function renderSettings() {
+        page(title("Settings","Your VULA setup","Configure the API service, manage a private backup, and choose whether you use youth-focused guidance.")+'<div class="two-col"><section class="card"><h2>Service and profile</h2><form id="settings-form"><label class="label">VULA API address<input class="field" name="apiBase" type="url" value="'+esc(data.settings.apiBase)+'" placeholder="http://localhost:8000" required></label><label class="label">Radar admin token<input class="field" name="adminToken" type="password" value="'+esc(data.settings.adminToken)+'" autocomplete="off"></label><label class="check-row"><input type="checkbox" name="under18" '+(data.settings.under18?"checked":"")+'><span>Show the extra guidance intended for users under 18.</span></label><label class="label">Supabase project URL (optional)<input class="field" name="supabaseUrl" type="url" value="'+esc(data.settings.supabaseUrl)+'" placeholder="https://your-project.supabase.co"></label><label class="label">Supabase anon key (optional)<input class="field" name="supabaseKey" type="password" value="'+esc(data.settings.supabaseKey)+'" autocomplete="off"></label><p class="small">Use only a Supabase anon/publishable key—not a service-role key. Configure Supabase policies before using cloud sync.</p><button class="button" type="submit">Save settings</button></form><div class="row" style="margin-top:12px"><button class="button button-secondary" data-action="supabase-sync">Sync private data</button><span id="sync-status" class="small"></span></div></section><section class="card"><h2>Local data and backups</h2><p class="muted">Saved checks and checklists are stored in this browser. Export a JSON backup before changing devices.</p><div class="row"><button class="button button-secondary" data-action="export">Export backup</button><label class="button button-ghost">Import backup<input id="import-file" class="hidden" type="file" accept="application/json"></label></div><hr class="divider"><h3>Clear this device</h3><p class="small">This removes the local profile, check history, checklist progress and saved credentials for this standalone version.</p><button class="button button-danger" data-action="clear-data">Clear local data</button></section></div><section class="card" style="margin-top:16px"><h2>Supabase setup</h2><p class="small">This standalone file uses your configured VULA API for checks and opportunity data. Optional sync requires the VULA Supabase migration to be installed and anonymous sign-ins enabled. Credentials are stored in this browser only.</p><p class="small">Never place a service-role key in this file, in browser storage, or in a public deployment.</p></section>');
+      }
+      function renderAbout() {
+        page(title("About VULA","A clearer path to opportunity","VULA is a safety and preparation tool for jobs, learnerships, bursaries, study pathways and business planning.")+'<div class="two-col"><section class="card"><h2>What VULA can help with</h2><ul class="list"><li>Review warning signs in opportunity messages</li><li>Verify a VULA-issued stamp</li><li>Estimate study pathways from marks</li><li>Save checklists and track application steps</li><li>Review aggregated community signals where enabled</li></ul></section><section class="card"><h2>Important limits</h2><p class="muted">An automated assessment can be wrong or incomplete. A VULA stamp validates a record in the VULA service; it is not an endorsement of an organisation. Verify offers through independently sourced official channels.</p><p class="message">Do not pay an upfront fee or share identity documents until you have verified who is asking and why.</p></section></div>');
+      }
+      function renderMore() {
+        page(title("More","More VULA tools","Choose a tool, manage your data or learn about VULA.")+'<section class="grid">'+routes.filter(item=>!["home","check","study","prepare","journey","more"].includes(item[0])).map(([id,label,icon])=>'<article class="card"><span class="badge">'+esc(icon)+' · '+esc(label)+'</span><h2 style="margin-top:14px">'+esc(label)+'</h2><button class="button button-ghost" data-route="'+esc(id)+'">Open '+esc(label.toLowerCase())+'</button></article>').join("")+'</section>');
+      }
+      function render() {
+        if (!routes.some(item=>item[0]===route)) route="home";
+        navMarkup(document.getElementById("main-nav"));
+        renderStatus();
+        const consoleMode=route==="radar"||route==="issuer";
+        document.querySelector(".app-header").classList.toggle("hidden",consoleMode);
+        document.getElementById("console-header").classList.toggle("hidden",!consoleMode);
+        document.getElementById("main-nav").classList.toggle("hidden",consoleMode);
+        document.querySelector(".app-footer").classList.toggle("hidden",consoleMode);
+        app.className=consoleMode?"console-content":"citizen-content";
+        const pages={home:renderHome,check:renderCheck,study:renderStudy,prepare:renderPrepare,journey:renderJourney,business:renderBusiness,radar:renderRadar,issuer:renderIssuer,settings:renderSettings,about:renderAbout,more:renderMore};
+        pages[route]();
+        app.focus({preventScroll:true});
+        if(route==="radar"&&!data.radar) void loadRadar();
+        if(route==="issuer"&&!data.issuers.length) void loadIssuers();
+      }
+      function navigate(next) {
+        route=next; if(location.hash!=="#"+next) location.hash=next; else render();
+        window.scrollTo(0,0);
+      }
+      function addChecklist(record) {
+        const existing=data.checklists.find(item=>item.sourceId===record.id);
+        if(existing){navigate("prepare");announce("A checklist for this check is already saved.");return;}
+        const suggested=Array.isArray(record.checklist)?record.checklist.map(item=>({id:uuid(),label:item.item||item.label||String(item),done:Boolean(item.done),kind:"step"})):[];
+        const items=suggested.length?suggested:[{id:uuid(),label:"Confirm the organisation through its official website or contact channel.",done:false,kind:"step"},{id:uuid(),label:"Review the requirements and deadline.",done:false,kind:"step"},{id:uuid(),label:"Prepare only the documents the official application requests.",done:false,kind:"step"}];
+        const kind=["bursary","learnership","internship","job","study","business"].includes(record.opportunityType)?record.opportunityType:"job";
+        data.checklists.unshift({id:uuid(),cloudId:uuid(),sourceId:record.id,title:record.title||"Opportunity checklist",kind,organization:record.title||"",verdict:record.verdict,items,createdAt:new Date().toISOString()});
+        save();navigate("prepare");announce("Preparation checklist saved.");
+      }
+      async function submitCheck(form, isImage) {
+        const output=document.getElementById(isImage?"image-result":"check-result");
+        const button=form.querySelector('button[type="submit"]');
+        button.disabled=true;button.textContent="Checking…";
+        try {
+          let payload={under18:Boolean(data.settings.under18),store_radar:true,profile:{marks:data.profile.marks||{},province:data.profile.province||null,age:data.profile.age?Number(data.profile.age):undefined,household_income:data.profile.household_income?Number(data.profile.household_income):undefined,documents_ready:data.profile.documents_ready||[]}};
+          let raw="";
+          if(isImage){
+            if(!selectedImage) throw new Error("Choose a poster image first.");
+            const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=()=>reject(new Error("Could not read that image."));reader.readAsDataURL(selectedImage);});
+            payload.image_base64=base64;payload.mime=selectedImage.type;raw="[poster image]";
+          } else {
+            raw=form.elements.text.value.trim();
+            if(!raw) throw new Error("Paste the poster text or link first.");
+            payload.text=raw;
+          }
+          let result;
+          try { result=await api("/api/check",{method:"POST",body:payload}); }
+          catch(error) {
+            if(isImage || error.status) throw error;
+            result=offlineResult(raw);
+            output.innerHTML='<p class="message">The VULA service could not be reached. This is a limited offline check, not a full result.</p>'+renderResult(result,raw);
+            return;
+          }
+          output.innerHTML=renderResult(result,raw);
+        } catch(error) { output.innerHTML='<p class="message error" role="alert">'+esc(error.message||"Could not check this opportunity.")+'</p>'; }
+        finally {button.disabled=false;button.textContent=isImage?"Check image":"Check this opportunity";}
+      }
+      async function loadRadar() {
+        try {
+          const [stats,feed]=await Promise.all([api("/api/radar/stats"),api("/api/radar/feed")]);
+          data.radar={stats,clusters:Array.isArray(feed)?feed:(feed.clusters||feed.items||[])};save();if(route==="radar")render();
+        } catch(error) { data.radar={error:error.message,stats:{},clusters:[]};if(route==="radar")render(); }
+      }
+      async function loadIssuers() {
+        try { const result=await api("/api/issuers");data.issuers=result.issuers||result.items||result||[];save();if(route==="issuer")render(); }
+        catch(error) { if(route==="issuer")announce(error.message,"error"); }
+      }
+      function download(name,content,type) {
+        const url=URL.createObjectURL(new Blob([content],{type}));const link=document.createElement("a");link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      }
+      async function supabaseRequest(path, token, options) {
+        const headers={"apikey":data.settings.supabaseKey,"Authorization":"Bearer "+(token||data.settings.supabaseKey)};
+        if(options&&options.body!==undefined){headers["Content-Type"]="application/json";headers["Prefer"]=options.prefer||"return=minimal";}
+        const response=await fetch(data.settings.supabaseUrl.replace(/\/+$/,"")+path,{method:options&&options.method||"GET",headers,body:options&&options.body!==undefined?JSON.stringify(options.body):undefined});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(result.message||result.msg||result.error_description||("Supabase request failed ("+response.status+")."));
+        return result;
+      }
+      async function syncSupabase() {
+        if(!data.settings.supabaseUrl||!data.settings.supabaseKey)throw new Error("Enter the Supabase project URL and anon key in Settings first.");
+        const status=document.getElementById("sync-status");if(status)status.textContent="Syncing…";
+        try {
+          let session=JSON.parse(localStorage.getItem(STORAGE_KEY+"-auth")||"null");
+          if(session&&session.access_token&&session.expires_at<Date.now()/1000+60&&session.refresh_token){
+            const refreshed=await supabaseRequest("/auth/v1/token?grant_type=refresh_token",null,{method:"POST",body:{refresh_token:session.refresh_token}});
+            session={access_token:refreshed.access_token,refresh_token:refreshed.refresh_token,expires_at:refreshed.expires_at||Date.now()/1000+(refreshed.expires_in||3600),user_id:refreshed.user&&refreshed.user.id||session.user_id};
+          }
+          if(!session||!session.access_token){
+            const auth=await supabaseRequest("/auth/v1/signup",null,{method:"POST",body:{data:{}}});
+            if(!auth.access_token||!auth.user)throw new Error("Supabase did not return an anonymous session. Check that anonymous sign-ins are enabled.");
+            session={access_token:auth.access_token,refresh_token:auth.refresh_token,expires_at:auth.expires_at||Date.now()/1000+(auth.expires_in||3600),user_id:auth.user.id};
+          }
+          localStorage.setItem(STORAGE_KEY+"-auth",JSON.stringify(session));
+          if(!session.user_id)throw new Error("The saved Supabase session is missing its user ID. Clear local data and sign in again.");
+          const headers={"apikey":data.settings.supabaseKey,"Authorization":"Bearer "+session.access_token,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"};
+          const rest=async(path,method,body)=>{const response=await fetch(data.settings.supabaseUrl.replace(/\/+$/,"")+"/rest/v1/"+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});if(!response.ok){const error=await response.json().catch(()=>({}));throw new Error(error.message||("Supabase sync failed ("+response.status+")."));}};
+          data.history.forEach(item=>{item.cloudId=item.cloudId||uuid();});
+          data.checklists.forEach(item=>{item.cloudId=item.cloudId||uuid();item.items=Array.isArray(item.items)?item.items:[];item.items.forEach(child=>{child.id=child.id||uuid();});});
+          await rest("profiles?on_conflict=user_id","POST",{user_id:session.user_id,marks:data.profile.marks||{},province:data.profile.province||null,household_income:data.profile.household_income?Number(data.profile.household_income):null,documents_ready:data.profile.documents_ready||[],under18:Boolean(data.settings.under18)});
+          if(data.history.length)await rest("check_history?on_conflict=user_id%2Cclient_id","POST",data.history.map(item=>({user_id:session.user_id,client_id:item.cloudId||item.id,verdict:item.verdict||"needs_verification",scrubbed_snippet:scrub(item.snippet||""),title:scrub(item.title||"Opportunity check"),opportunity_type:["job","learnership","bursary","internship","study","other"].includes(item.opportunityType)?item.opportunityType:"other",created_at:item.checkedAt||new Date().toISOString()})));
+          if(data.checklists.length)await rest("checklists?on_conflict=id","POST",data.checklists.map(item=>({id:item.cloudId,user_id:session.user_id,title:String(item.title||"Opportunity checklist").slice(0,200),kind:["bursary","learnership","internship","job","study","business"].includes(item.kind)?item.kind:"job",organization:item.organization||"",deadline:item.deadline||null,items:item.items.map(child=>({id:child.id,label:String(child.label||child.item||"").slice(0,500),done:Boolean(child.done),kind:child.kind==="document"?"document":"step"}))})));
+          save();
+          if(status)status.textContent="Private profile, checks and checklists synced.";
+        } catch(error) {if(status)status.textContent=error.message;throw error;}
+      }
+      document.addEventListener("click",async event=>{
+        const button=event.target.closest("button");if(!button)return;
+        if(button.dataset.route){moreOpen=false;navigate(button.dataset.route);return;}
+        if(button.dataset.mode){checkMode=button.dataset.mode;render();return;}
+        const action=button.dataset.action;
+        if(action==="toggle-more"){moreOpen=!moreOpen;navMarkup(document.getElementById("main-nav"));return;}
+        else if(action==="toggle-grade"){data.settings.under18=!data.settings.under18;save();renderStatus();}
+        else if(action==="sample"){
+          const sample=samples[Number(button.dataset.index)];
+          if(sample.id==="stamped"){
+            const stamp=localStorage.getItem("vula-demo-stamp-code");
+            if(!stamp){navigate("issuer");announce("Create the demo issuer and stamp in the Issuer console first.");return;}
+            window.pendingStamp=stamp;checkMode="stamp";navigate("check");return;
+          }
+          window.pendingText=sample.text;checkMode="text";render();document.getElementById("poster-text").focus();
+        }
+        else if(action==="save-checklist"){const record=data.history.find(item=>item.id===button.dataset.id);if(record)addChecklist(record);}
+        else if(action==="delete-list"){data.checklists.splice(Number(button.dataset.index),1);save();render();}
+        else if(action==="business-checklist"){data.checklists.unshift({id:uuid(),cloudId:uuid(),title:"Business start-up checklist",kind:"business",organization:"My business",items:["Describe your customer and the problem","Estimate costs and set a price","Confirm official registration and tax requirements","Review funding from official sources","Test with a small group of customers"].map(label=>({id:uuid(),label,done:false,kind:"step"})),createdAt:new Date().toISOString()});save();navigate("prepare");}
+        else if(action==="load-radar"){button.disabled=true;button.textContent="Loading…";await loadRadar();}
+        else if(action==="load-issuers"){await loadIssuers();}
+        else if(action==="confirm-cluster"||action==="reset-radar"){
+          const path=action==="confirm-cluster"?"/api/radar/confirm":"/api/radar/reset";
+          if(!data.settings.adminToken){announce("Set the Radar admin token in Settings before using admin actions.","error");return;}
+          if(!window.confirm(action==="reset-radar"?"Reset Radar demo data? This affects the service for everyone.":"Confirm this pattern as a scam?"))return;
+          try {await api(path,{method:"POST",body:action==="confirm-cluster"?{cluster_id:Number(button.dataset.id),by:"VULA admin"}:{}});announce("Radar action completed.","success");await loadRadar();}
+          catch(error){announce(error.message,"error");}
+        }
+        else if(action==="export"){download("vula-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify({version:1,profile:data.profile,history:data.history,checklists:data.checklists},null,2),"application/json");}
+        else if(action==="clear-data"){if(window.confirm("Delete this standalone app's local profile, checks, checklists and saved settings?")){localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(STORAGE_KEY+"-auth");data=emptyData();navigate("home");}}
+        else if(action==="supabase-sync"){try{await syncSupabase();}catch(error){announce(error.message,"error");}}
+      });
+      window.addEventListener("online",renderStatus);
+      window.addEventListener("offline",renderStatus);
+      document.addEventListener("change",event=>{
+        const input=event.target;
+        if(input.matches('[data-action="toggle-item"]')){const list=data.checklists[Number(input.dataset.list)];if(list&&list.items[Number(input.dataset.item)]){list.items[Number(input.dataset.item)].done=input.checked;save();}}
+        if(input.id==="poster-image"){selectedImage=input.files&&input.files[0]||null;}
+        if(input.id==="import-file"&&input.files&&input.files[0]){
+          const reader=new FileReader();reader.onload=()=>{try{const imported=JSON.parse(String(reader.result));if(!imported||typeof imported!=="object")throw new Error("Backup file is invalid.");data.profile=Object.assign(data.profile,imported.profile||{});data.history=Array.isArray(imported.history)?imported.history:data.history;data.checklists=Array.isArray(imported.checklists)?imported.checklists:data.checklists;save();render();announce("Backup imported.","success");}catch(error){announce("Could not import backup: "+error.message,"error");}};reader.onerror=()=>announce("Could not read the backup file.","error");reader.readAsText(input.files[0]);
+        }
+      });
+      document.addEventListener("submit",async event=>{
+        const form=event.target;if(!(form instanceof HTMLFormElement))return;event.preventDefault();
+        if(form.id==="check-form"){await submitCheck(form,false);}
+        else if(form.id==="image-form"){await submitCheck(form,true);}
+        else if(form.id==="verify-form"){
+          const output=document.getElementById("verify-result");const button=form.querySelector('button[type="submit"]');button.disabled=true;
+          try{const raw=form.elements[0].value.trim();const code=(raw.match(/[A-Za-z0-9_-]{6,}/g)||[]).pop();if(!code)throw new Error("Enter a VULA stamp code or verification URL.");const result=await api("/api/verify/"+encodeURIComponent(code));output.innerHTML='<section class="card"><span class="pill '+(result.valid?"green":"red")+'">'+(result.valid?"Valid stamp":"Stamp not verified")+'</span><h2 style="margin-top:12px">'+esc(result.title||result.issuer||"Verification result")+'</h2><p>'+esc(result.reason|| (result.valid?"This stamp is recorded in VULA.":"No valid stamp was found."))+'</p>'+(result.url?'<a href="'+esc(result.url)+'" target="_blank" rel="noopener noreferrer">Open official opportunity</a>':'')+'</section>';}
+          catch(error){output.innerHTML='<p class="message error" role="alert">'+esc(error.message)+'</p>';}finally{button.disabled=false;}
+        }
+        else if(form.id==="study-form"){
+          const button=form.querySelector('button[type="submit"]'),output=document.getElementById("study-result");button.disabled=true;output.innerHTML="";
+          const marks={};form.querySelectorAll('[name^="mark:"]').forEach(input=>{if(input.value!=="")marks[input.name.slice(5)]=Number(input.value);});
+          if(!Object.keys(marks).length){output.innerHTML='<p class="message error">Enter at least one subject mark.</p>';button.disabled=false;return;}
+          data.profile.marks=marks;data.profile.province=form.elements.province.value;data.profile.age=form.elements.age.value;data.profile.household_income=form.elements.income.value;save();
+          try{const response=await api("/api/eligibility",{method:"POST",body:{marks,province:data.profile.province||null,age:data.profile.age?Number(data.profile.age):null,household_income:data.profile.household_income?Number(data.profile.household_income):null}});output.innerHTML=renderCourses(response);}
+          catch(error){output.innerHTML='<p class="message error" role="alert">'+esc(error.message)+'</p>';}finally{button.disabled=false;}
+        }
+        else if(form.id==="settings-form"){
+          const values=new FormData(form);data.settings.apiBase=String(values.get("apiBase")||"").trim();data.settings.adminToken=String(values.get("adminToken")||"");data.settings.under18=values.get("under18")==="on";data.settings.supabaseUrl=String(values.get("supabaseUrl")||"").trim();data.settings.supabaseKey=String(values.get("supabaseKey")||"").trim();save();announce("Settings saved on this device.","success");
+        }
+        else if(form.id==="issuer-form"){
+          const values=Object.fromEntries(new FormData(form).entries()),output=document.getElementById("issuer-result"),button=form.querySelector('button[type="submit"]');button.disabled=true;
+          try{const result=await api("/api/issuers",{method:"POST",body:values});output.innerHTML='<p class="message success">Issuer registered.</p>';await loadIssuers();}catch(error){output.innerHTML='<p class="message error">'+esc(error.message)+'</p>';}finally{button.disabled=false;}
+        }
+        else if(form.id==="poster-form"){
+          const values=Object.fromEntries(new FormData(form).entries()),output=document.getElementById("poster-result"),button=form.querySelector('button[type="submit"]');button.disabled=true;
+          try{const result=await api("/api/issuers/"+encodeURIComponent(values.issuer_id)+"/posters",{method:"POST",body:{title:values.title,url:values.url,deadline:values.deadline||null}});output.innerHTML='<p class="message success">Stamp created: <strong>'+esc(result.stamp_code||result.code||"")+'</strong></p>'+(result.verify_url?'<a href="'+esc(result.verify_url)+'" target="_blank" rel="noopener noreferrer">Open verification link</a>':'');}catch(error){output.innerHTML='<p class="message error">'+esc(error.message)+'</p>';}finally{button.disabled=false;}
+        }
+      });
+      window.addEventListener("hashchange",()=>{route=location.hash.slice(1)||"home";render();});
+      render();
+      void refreshHealth();
+      window.setInterval(()=>void refreshHealth(),30000);
+    })();
+  </script>
+</body>
+</html>

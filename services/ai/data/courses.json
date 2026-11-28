@@ -1,0 +1,200 @@
+[
+ {
+  "id": "c01",
+  "institution": "Highveld University of Technology",
+  "course": "Diploma in Information Technology",
+  "field": "ICT",
+  "type": "university",
+  "province": "Gauteng",
+  "min_aps": 24,
+  "requirements": {
+   "mathematics": 50
+  },
+  "duration_years": 3,
+  "illustrative": true
+ },
+ {
+  "id": "c02",
+  "institution": "Highveld University of Technology",
+  "course": "BSc Computer Science",
+  "field": "ICT",
+  "type": "university",
+  "province": "Gauteng",
+  "min_aps": 30,
+  "requirements": {
+   "mathematics": 65
+  },
+  "duration_years": 3,
+  "illustrative": true
+ },
+ {
+  "id": "c03",
+  "institution": "Coastal University",
+  "course": "BCom Accounting",
+  "field": "Commerce",
+  "type": "university",
+  "province": "KwaZulu-Natal",
+  "min_aps": 32,
+  "requirements": {
+   "mathematics": 60
+  },
+  "duration_years": 3,
+  "illustrative": true
+ },
+ {
+  "id": "c04",
+  "institution": "Coastal University",
+  "course": "Bachelor of Education (Foundation Phase)",
+  "field": "Education",
+  "type": "university",
+  "province": "KwaZulu-Natal",
+  "min_aps": 26,
+  "requirements": {},
+  "duration_years": 4,
+  "illustrative": true
+ },
+ {
+  "id": "c05",
+  "institution": "Northern Lights University",
+  "course": "BEng Electrical Engineering",
+  "field": "Engineering",
+  "type": "university",
+  "province": "Limpopo",
+  "min_aps": 36,
+  "requirements": {
+   "mathematics": 70,
+   "physical sciences": 65
+  },
+  "duration_years": 4,
+  "illustrative": true
+ },
+ {
+  "id": "c06",
+  "institution": "Northern Lights University",
+  "course": "BSc Agriculture",
+  "field": "Agriculture",
+  "type": "university",
+  "province": "Limpopo",
+  "min_aps": 28,
+  "requirements": {
+   "mathematics": 50
+  },
+  "duration_years": 3,
+  "illustrative": true
+ },
+ {
+  "id": "c07",
+  "institution": "Karoo TVET College",
+  "course": "N4 Electrical Engineering",
+  "field": "Engineering",
+  "type": "tvet",
+  "province": "Northern Cape",
+  "min_aps": 18,
+  "requirements": {
+   "mathematics": 40
+  },
+  "duration_years": 1,
+  "illustrative": true
+ },
+ {
+  "id": "c08",
+  "institution": "Karoo TVET College",
+  "course": "National Certificate: Business Management",
+  "field": "Commerce",
+  "type": "tvet",
+  "province": "Northern Cape",
+  "min_aps": 16,
+  "requirements": {},
+  "duration_years": 1,
+  "illustrative": true
+ },
+ {
+  "id": "c09",
+  "institution": "Metro TVET College",
+  "course": "N4 Information Technology",
+  "field": "ICT",
+  "type": "tvet",
+  "province": "Gauteng",
+  "min_aps": 18,
+  "requirements": {},
+  "duration_years": 1,
+  "illustrative": true
+ },
+ {
+  "id": "c10",
+  "institution": "Metro TVET College",
+  "course": "National Certificate: Tourism",
+  "field": "Hospitality",
+  "type": "tvet",
+  "province": "Gauteng",
+  "min_aps": 16,
+  "requirements": {},
+  "duration_years": 1,
+  "illustrative": true
+ },
+ {
+  "id": "c11",
+  "institution": "Table Bay University",
+  "course": "BSc Nursing Science",
+  "field": "Health",
+  "type": "university",
+  "province": "Western Cape",
+  "min_aps": 30,
+  "requirements": {
+   "mathematics": 50,
+   "life sciences": 60
+  },
+  "duration_years": 4,
+  "illustrative": true
+ },
+ {
+  "id": "c12",
+  "institution": "Table Bay University",
+  "course": "Bachelor of Social Work",
+  "field": "Social Services",
+  "type": "university",
+  "province": "Western Cape",
+  "min_aps": 27,
+  "requirements": {},
+  "duration_years": 4,
+  "illustrative": true
+ },
+ {
+  "id": "c13",
+  "institution": "Eastern Cape Institute of Technology",
+  "course": "Diploma in Civil Engineering",
+  "field": "Engineering",
+  "type": "university",
+  "province": "Eastern Cape",
+  "min_aps": 26,
+  "requirements": {
+   "mathematics": 55
+  },
+  "duration_years": 3,
+  "illustrative": true
+ },
+ {
+  "id": "c14",
+  "institution": "Eastern Cape Institute of Technology",
+  "course": "Diploma in Public Management",
+  "field": "Public Admin",
+  "type": "university",
+  "province": "Eastern Cape",
+  "min_aps": 22,
+  "requirements": {},
+  "duration_years": 3,
+  "illustrative": true
+ },
+ {
+  "id": "c15",
+  "institution": "Midlands Private College",
+  "course": "Higher Certificate in Marketing",
+  "field": "Commerce",
+  "type": "private",
+  "province": "Free State",
+  "min_aps": 20,
+  "requirements": {},
+  "duration_years": 1,
+  "illustrative": true
+ }
+]
