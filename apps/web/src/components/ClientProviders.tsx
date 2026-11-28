@@ -5,6 +5,7 @@ import type { PropsWithChildren } from "react";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { readAppData, writeAppData } from "@/lib/storage";
 import { getAppData, useVulaStore } from "@/lib/store";
+import { normalizeListingIds, normalizeListingProgress } from "@/lib/opportunities";
 import type { AppData, ApplicationProfile, SavedCheck, SavedChecklist } from "@/lib/types";
 
 interface ProfileRow {
@@ -90,7 +91,7 @@ async function loadCloudData(userId: string): Promise<AppData | null> {
           documents_ready: profile.documents_ready,
           goals: profile.goals,
           application_profile: profile.application_profile as ApplicationProfile,
-          progress: profile.progress,
+          progress: normalizeListingProgress(profile.progress),
         }
       : { marks: {}, documents_ready: [] },
     checklists,
@@ -224,9 +225,9 @@ export function ClientProviders({ children }: PropsWithChildren) {
           try {
             const legacy = JSON.parse(localStorage.getItem("lwazi") ?? "{}") as Record<string, unknown>;
             store.getState().setLegacy({
-              saved: Array.isArray(legacy.saved) ? legacy.saved as string[] : [],
-              prog: (legacy.prog as Record<string, number>) ?? {},
-              done: Array.isArray(legacy.done) ? legacy.done as string[] : [],
+              saved: Array.isArray(legacy.saved) ? normalizeListingIds(legacy.saved as string[]) : [],
+              prog: normalizeListingProgress((legacy.prog as Record<string, number>) ?? {}),
+              done: Array.isArray(legacy.done) ? normalizeListingIds(legacy.done as string[]) : [],
               docs: (legacy.docs as Record<string, boolean[]>) ?? {},
               saver: typeof legacy.saver === "boolean" ? legacy.saver : false,
               lang: typeof legacy.lang === "string" ? legacy.lang : "en",
@@ -274,7 +275,7 @@ export function ClientProviders({ children }: PropsWithChildren) {
           store.getState().setLegacy({
             goals: cloud.profile.goals ?? { goals: [], where: "za", countries: [] },
             ap: cloud.profile.application_profile ?? {},
-            prog: cloud.profile.progress ?? {},
+            prog: normalizeListingProgress(cloud.profile.progress ?? {}),
           });
         }
         ready.current = true;

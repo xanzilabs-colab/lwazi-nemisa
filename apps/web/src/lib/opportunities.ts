@@ -12,6 +12,39 @@ export interface Listing {
   daysUntilClose?: number;
 }
 
+const legacyListingIds: Record<string, string> = {
+  s0: "demo-nsfas",
+  s2: "demo-funza",
+  s3: "demo-eskom",
+  s4: "demo-standard-bank",
+  s5: "demo-absa",
+  s6: "demo-telkom",
+  s8: "demo-mtn",
+  s9: "demo-sasol-study",
+  w0: "demo-sasol-work",
+  w1: "demo-transnet",
+  w2: "demo-capitec",
+  w3: "demo-shoprite",
+};
+
+export function normalizeListingId(id: string): string {
+  return legacyListingIds[id] ?? id;
+}
+
+export function normalizeListingIds(ids: string[]): string[] {
+  return [...new Set(ids.map(normalizeListingId))];
+}
+
+export function normalizeListingProgress(progress: Record<string, number>): Record<string, number> {
+  const normalized: Record<string, number> = {};
+  for (const [id, step] of Object.entries(progress)) {
+    if (!Number.isFinite(step)) continue;
+    const normalizedId = normalizeListingId(id);
+    normalized[normalizedId] = Math.max(normalized[normalizedId] ?? 0, step);
+  }
+  return normalized;
+}
+
 const listingCovers: Record<string, string> = {
   "demo-nsfas": "1541339907198-e08756dedf3f",
   "demo-funza": "1503676260728-1c00da094a0b",

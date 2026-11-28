@@ -74,7 +74,18 @@ export default function SettingsPage() {
     void authHeaders()
       .then((headers) => fetch("/api/vault", { headers }))
       .then((response) => (response.ok ? response.json() : {}))
-      .then((data) => { if (active && data && typeof data === "object") setVault(data); })
+      .then((data) => {
+        if (!active || !data || typeof data !== "object" || Array.isArray(data)) return;
+        const entries = Object.entries(data).filter(
+          (entry): entry is [string, { name: string; size: number }] => {
+            const value = entry[1];
+            return !!value && typeof value === "object" &&
+              "name" in value && typeof value.name === "string" &&
+              "size" in value && typeof value.size === "number";
+          },
+        );
+        setVault(Object.fromEntries(entries));
+      })
       .catch(() => { if (active) setVault({}); });
     return () => { active = false; };
   }, []);

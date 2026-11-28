@@ -993,6 +993,8 @@ html.lwazi-reduce-motion,html.lwazi-reduce-motion *,html.lwazi-reduce-motion *::
 
 /* ---- DiscoverPage compat (matches the HTML's home screen with the Next.js markup) ---- */
 /* A <nav> inside the left rail must not pick up the bottom-bar rules */
+.discover-app a,.discover-app a:hover{ text-decoration:none }
+.discover-app .card p a{ text-decoration:none }
 nav.lr-nav{position:static;left:auto;bottom:auto;transform:none;z-index:auto;width:auto;max-width:none;display:grid;border:0;box-shadow:none;background:none;padding:6px 0 8px}
 .lr-signin{color:inherit;text-decoration:none}
 .lr-signin>svg{flex:none;margin-left:auto;color:#7a899c}
@@ -1021,6 +1023,10 @@ nav.lr-nav{position:static;left:auto;bottom:auto;transform:none;z-index:auto;wid
 :is(.desktop-center,.citizen-content) .card .acts>a{padding:14px 6px;font-size:13.5px}
 /* list owns the spacing, cards must not add their own */
 .applications-list>.card{margin:0}
+.applications-list>.card.apc.text-only{display:block;padding:0;overflow:hidden}
+.apc.text-only .body{padding:16px}
+.apc.text-only .nm{min-height:0;padding:0}
+.apc.text-only .saver-deadline{margin:0;color:var(--mut);font-size:12px}
 .apc .cover img{width:100%;height:100%;object-fit:cover}
 .apc .logo b{font-size:18px}
 .tl:hover{text-decoration:underline}

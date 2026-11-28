@@ -237,8 +237,14 @@ export function DiscoverPage() {
   const moreToExplore = filtered.filter((listing) => !closingThisWeek.includes(listing));
   const inProgressListings = Object.entries(progress)
     .filter(([id, step]) => step > 0 && !applied.includes(id))
-    .map(([id, step]) => ({ listing: listings.find((listing) => listing.id === id), step }))
-    .filter((entry): entry is { listing: Listing; step: number } => Boolean(entry.listing))
+    .map(([id, step]) => ({
+      id,
+      title:
+        listings.find((listing) => listing.id === id)?.title ??
+        checklists.find((checklist) => checklist.id === `listing-${id}`)?.title ??
+        "Saved opportunity",
+      step,
+    }))
     .slice(0, 2);
   const firstName = account.name.split(/\s+/)[0] || "Tumisho";
 
@@ -459,9 +465,9 @@ export function DiscoverPage() {
           </section>
           <section className="right-panel">
             <div className="right-heading"><b>Your progress</b><span>{saved.length} saved</span></div>
-            {inProgressListings.length ? inProgressListings.map(({ listing, step }) => (
-              <Link className="prog-item" href="/prepare/" key={listing.id}>
-                <b>{listing.title}</b>
+            {inProgressListings.length ? inProgressListings.map(({ id, title, step }) => (
+              <Link className="prog-item" href="/prepare/" key={id}>
+                <b>{title}</b>
                 <span className="pbar">{[1, 2, 3, 4, 5].map((k) => <i key={k} className={k <= step ? "f" : ""} />)}</span>
                 <small>Step {Math.min(step, 5)} of 5</small>
               </Link>

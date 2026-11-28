@@ -56,11 +56,11 @@ function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
 }
 
-function ProviderLogo({ listing, saver }: { listing: Listing; saver: boolean }) {
+function ProviderLogo({ listing }: { listing: Listing }) {
   const [failed, setFailed] = useState(false);
   return (
     <div className="logo" aria-hidden="true">
-      {saver || failed
+      {failed
         ? <b>{initials(listing.name)}</b>
         : <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(listing.domain)}&sz=128`} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
     </div>
@@ -246,7 +246,8 @@ export default function PreparePage() {
 
   const renderApplicationCard = (id: string, index: number) => {
     const listing = listingById.get(id);
-    const title = listing?.title ?? "Opportunity no longer listed";
+    const checklist = checklists.find((item) => item.id === `listing-${id}`);
+    const title = listing?.title ?? checklist?.title ?? "Opportunity no longer listed";
     const step = Math.min(progress[id] ?? 0, 5);
     const deadline = deadlineInfo(listing?.deadline ?? null);
     const detailHref = `/opportunities/${encodeURIComponent(id)}/`;
@@ -255,25 +256,34 @@ export default function PreparePage() {
     const isDemo = listing ? listing.id.startsWith("demo") || /^(demo|localhost|127\.0\.0\.1)/i.test(listing.domain) : false;
 
     return (
-      <article className={`card apc${applicationTab === "applied" ? " dn" : ""}`} key={`${applicationTab}-${id}`}>
-        {listing && (
-          <div className="media">
-            <div className="cover" style={saver ? { height: 56 } : undefined}>
-              {!saver && <img loading="lazy" referrerPolicy="no-referrer" src={getListingCover(listing, index)} alt="" />}
-              <div className="ver">{isDemo ? "Demo listing" : listing.source_url ? <><CheckCircleIcon /> Source listed</> : "Source not linked"}</div>
+      <article className={`card apc${applicationTab === "applied" ? " dn" : ""}${saver ? " text-only" : ""}`} key={`${applicationTab}-${id}`}>
+        {!saver && (
+          <div className={`media${listing ? "" : " apc-placeholder-media"}`}>
+            <div className="cover">
+              {listing && <img loading="lazy" referrerPolicy="no-referrer" src={getListingCover(listing, index)} alt="" />}
+              <div className="ver">{listing ? (isDemo ? "Demo listing" : listing.source_url ? <><CheckCircleIcon /> Source listed</> : "Source not linked") : "Listing details unavailable"}</div>
             </div>
-            <div className={`cal${deadline && deadline.days >= 30 ? " ok" : ""}${deadline && deadline.days <= 7 ? " hot" : ""}`} aria-label={deadline ? `Closes ${deadline.day} ${deadline.month}, ${deadline.days} days left` : "Closing date not listed"}>
-              <i aria-hidden="true" />
-              <b>{deadline?.day ?? "—"}</b>
-              <em>{deadline?.month ?? "DATE TBC"}</em>
-              <small>{deadline ? (deadline.days === 0 ? "Closes today" : `${deadline.days} days left`) : "Date not listed"}</small>
-            </div>
-            <ProviderLogo listing={listing} saver={saver} />
+            {listing && (
+              <>
+                <div className={`cal${deadline && deadline.days >= 30 ? " ok" : ""}${deadline && deadline.days <= 7 ? " hot" : ""}`} aria-label={deadline ? `Closes ${deadline.day} ${deadline.month}, ${deadline.days} days left` : "Closing date not listed"}>
+                  <i aria-hidden="true" />
+                  <b>{deadline?.day ?? "—"}</b>
+                  <em>{deadline?.month ?? "DATE TBC"}</em>
+                  <small>{deadline ? (deadline.days === 0 ? "Closes today" : `${deadline.days} days left`) : "Date not listed"}</small>
+                </div>
+                <ProviderLogo listing={listing} />
+              </>
+            )}
           </div>
         )}
         <div className="body">
-          <div className="nm"><b>{listing?.name ?? "Saved opportunity"}</b><small>{status}</small></div>
+          <div className="nm"><b>{listing?.name ?? checklist?.organization ?? "Saved opportunity"}</b><small>{status}</small></div>
           <h2>{listing ? <Link className="tl" href={detailHref}>{title}</Link> : title}</h2>
+          {saver && listing && (
+            <p className="d saver-deadline">
+              {deadline ? `Closes ${deadline.day} ${deadline.month} · ${deadline.days === 0 ? "today" : `${deadline.days} days left`}` : "Closing date unavailable"}
+            </p>
+          )}
           {applicationTab === "saved" && listing && <p className="d">{listing.blurb}</p>}
           {applicationTab === "saved" && listing && (
             <div className="chips"><span><PinIcon /> South Africa</span><span><BagIcon /> {listing.kind}</span></div>
