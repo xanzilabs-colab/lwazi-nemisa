@@ -160,7 +160,16 @@ export default function SettingsPage() {
         <div className="goal-chips">
           {GOALS.map((goal) => {
             const selected = goals.goals.includes(goal);
-            return <button type="button" aria-pressed={selected} className={`pill${selected ? " goal-on" : ""}`} key={goal} onClick={() => setGoals({ ...goals, goals: selected ? goals.goals.filter((item) => item !== goal) : [...goals.goals, goal] })}>{goal}</button>;
+            return <button type="button" aria-pressed={selected} className={`pill${selected ? " goal-on" : ""}`} key={goal} onClick={() => {
+              const nextGoals = selected ? goals.goals.filter((item) => item !== goal) : [...goals.goals, goal];
+              const selectingAbroad = goal === "Study abroad" && !selected && goals.where === "za";
+              setGoals({
+                ...goals,
+                goals: nextGoals,
+                where: selectingAbroad ? "abroad" : goals.where,
+                countries: selectingAbroad ? [] : goals.countries,
+              });
+            }}>{goal}</button>;
           })}
         </div>
         <label className="label" htmlFor="study-location">Where do I want to study or work

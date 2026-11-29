@@ -15,14 +15,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { normalizeApplyTarget } from "@/lib/apply/request";
 import { MAX_APPLY_BATCH, type ApplyBatchRun, type ApplyBatchTarget } from "@/lib/apply/batch";
-import { demoListings } from "@/lib/opportunities";
+import { allDemoListings } from "@/lib/opportunities";
 import { dateAfterDays } from "@/lib/dates";
 import { useReferenceDate } from "@/lib/use-reference-date";
 import { BarsIcon, ChevIcon, DownIcon, HomeIcon, ListIcon, MeIcon, ShieldIcon } from "./LwaziIcons";
 
 const consoleRoutes = ["/radar", "/org"];
 const standaloneRoutes = ["/verify", "/mock-funder"];
-const demoListingsById = new Map(demoListings.map((listing) => [listing.id, listing]));
+const demoListingsById = new Map(allDemoListings.map((listing) => [listing.id, listing]));
 
 function deadlineDetails(deadline: string) {
   const date = new Date(`${deadline.slice(0, 10)}T00:00:00`);
@@ -241,7 +241,7 @@ export function AppFrame({ children }: PropsWithChildren) {
 
   // Same closing-soon logic as Discover (demo listings use daysUntilClose + reference date)
   const closingSoon = useMemo(() => {
-    const fromListings = demoListings
+    const fromListings = allDemoListings
       .filter((listing) => listing.kind === "Bursary" || listing.kind === "Learnership")
       .map((listing) => {
         const deadline = listing.daysUntilClose !== undefined && referenceDate

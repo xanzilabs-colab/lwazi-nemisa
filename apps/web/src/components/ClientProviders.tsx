@@ -268,6 +268,7 @@ export function ClientProviders({ children }: PropsWithChildren) {
             const parsedLegacy: unknown = JSON.parse(localStorage.getItem("lwazi") ?? "{}");
             const legacy = isRecord(parsedLegacy) ? parsedLegacy : {};
             legacyProfile = parseProfile(legacy.pf);
+            if (legacyProfile) store.getState().setProfile(legacyProfile);
             const legacyApplicationProfile = parseApplicationProfile(legacy.ap);
             const legacyGoals = parseGoals(legacy.goals);
             const legacyProgress = isRecord(legacy.prog) &&

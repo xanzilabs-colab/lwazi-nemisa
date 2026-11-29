@@ -369,9 +369,9 @@ export default function CheckPage() {
         {tab === "image" && (
           <>
             <label className="file-drop" htmlFor="poster-image">
-              <Upload size={24} aria-hidden="true" />
+              <span className="file-drop-icon"><Upload size={20} aria-hidden="true" /></span>
               <strong>Upload or photograph a poster</strong>
-              <span className="small muted">Resized to 1600 px and sent for this check only.</span>
+              <span className="small muted">Click or tap anywhere in this box to choose an image. Resized to 1600 px and sent for this check only.</span>
               <input ref={previewRef} id="poster-image" type="file" accept="image/*" capture="environment" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
             </label>
             {file && <p className="small muted">Selected image: {file.name}</p>}

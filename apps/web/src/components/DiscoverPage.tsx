@@ -7,11 +7,13 @@ import type { User } from "@supabase/supabase-js";
 import type { SavedChecklist } from "@/lib/types";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useVulaStore } from "@/lib/store";
-import { demoListings, getListingCover, type Listing } from "@/lib/opportunities";
-import { dateAfterDays } from "@/lib/dates";
+import { allDemoListings, getListingCover, listingLocationLabel, type Listing } from "@/lib/opportunities";
+import { dateAfterDays, timeGreeting } from "@/lib/dates";
 import { useReferenceDate } from "@/lib/use-reference-date";
 import { Logo } from "@/components/Logo";
 import { MAX_APPLY_BATCH, toggleBatchSelection } from "@/lib/apply/batch";
+import { calculateMarksAverage, curateListings } from "@/lib/curation";
+import { Check } from "lucide-react";
 import {
   BagIcon, BarsIcon, CamIcon, CheckCircleIcon, ChevIcon, ClockIcon, DoorIcon, DownIcon,
   HomeIcon, ListIcon, MeIcon, PinIcon, SaveIcon, ShareIcon, ShieldIcon, SpeakerIcon,
@@ -99,13 +101,14 @@ function checklistKind(kind: string): SavedChecklist["kind"] {
 
 export function DiscoverPage() {
   const router = useRouter();
-  const listings = demoListings;
+  const listings = allDemoListings;
   const referenceDate = useReferenceDate();
   const [account, setAccount] = useState<{ name: string; email: string; signedIn: boolean }>({
     name: "",
     email: "",
     signedIn: false,
   });
+  const [greeting, setGreeting] = useState(() => timeGreeting(new Date()));
   const [notice, setNotice] = useState("");
   const [kind, setKind] = useState<"Bursary" | "Learnership">("Bursary");
   const [filter, setFilter] = useState("All");
@@ -113,10 +116,19 @@ export function DiscoverPage() {
   const saved = useVulaStore((state) => state.saved);
   const progress = useVulaStore((state) => state.prog);
   const applied = useVulaStore((state) => state.done);
+  const profile = useVulaStore((state) => state.profile);
+  const goals = useVulaStore((state) => state.goals);
+  const applicationProfile = useVulaStore((state) => state.ap);
   const setLegacy = useVulaStore((state) => state.setLegacy);
   const addChecklist = useVulaStore((state) => state.addChecklist);
   const checklists = useVulaStore((state) => state.checklists);
   const saver = useVulaStore((state) => state.saver);
+
+  useEffect(() => {
+    const updateGreeting = () => setGreeting(timeGreeting(new Date()));
+    const interval = window.setInterval(updateGreeting, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     const client = getSupabaseClient();
@@ -172,15 +184,29 @@ export function DiscoverPage() {
       : { ...listing, deadline: dateAfterDays(referenceDate, listing.daysUntilClose) }),
     [listings, referenceDate],
   );
-  const referenceListings = useMemo(
+  const allReferenceListings = useMemo(
     () => displayListings.filter((listing) => listing.kind === "Bursary" || listing.kind === "Learnership"),
     [displayListings],
   );
-  const categories = useMemo(() => {
-    const typed = referenceListings.filter((listing) => listing.kind === kind);
-    return ["All", ...new Set(typed.map((listing) => listing.kind))];
-  }, [kind, referenceListings]);
-
+  const savedAverage = applicationProfile.overallAverage ?? applicationProfile.average ?? "";
+  const parsedAverage = typeof savedAverage === "string" && savedAverage.trim() && Number.isFinite(Number(savedAverage))
+    ? Math.max(0, Math.min(100, Math.round(Number(savedAverage))))
+    : null;
+  const average = calculateMarksAverage(profile.marks ?? {}) ?? parsedAverage;
+  const preferredFields = [...new Set([applicationProfile.preferredStudyFields, applicationProfile.fieldOfInterest]
+    .filter((field): field is string => typeof field === "string")
+    .flatMap((fields) => fields.split(",").map((field) => field.trim()).filter(Boolean)))];
+  const referenceListings = curateListings(allReferenceListings, {
+    marks: profile.marks ?? {},
+    average,
+    fields: preferredFields,
+    goals: goals.goals,
+    where: goals.where,
+    countries: goals.countries,
+  });
+  const categories = ["All", ...new Set(referenceListings
+    .filter((listing) => listing.kind === kind)
+    .map((listing) => listing.kind))];
   const typedListings = referenceListings.filter((listing) => listing.kind === kind);
   const mobileListings = typedListings.filter((listing) => filter === "All" || listing.kind === filter);
   const mobileOrder = new Map(mobileListings.map((listing, index) => [listing.id, index + 1]));
@@ -216,7 +242,14 @@ export function DiscoverPage() {
       step,
     }))
     .slice(0, 2);
-  const firstName = account.name.split(/\s+/)[0] || "Tumisho";
+  const firstName = account.name.trim().split(/\s+/)[0] ?? "";
+  const locationPreference = goals.where === "za"
+    ? "South Africa"
+    : goals.where === "africa"
+      ? "Africa"
+      : goals.countries.length
+        ? goals.countries.join(", ")
+        : "Abroad";
 
   const prepareListing = (listing: Listing) => {
     const checklistId = `listing-${listing.id}`;
@@ -325,17 +358,6 @@ export function DiscoverPage() {
               ? "Demo listing"
               : listing.source_url ? <><CheckCircleIcon /> Source listed</> : "Source not linked"}</div>
           </div>
-          <button
-            className={`listing-select${selectedBatchIds.includes(listing.id) ? " on" : ""}`}
-            type="button"
-            disabled={!listing.apply_url}
-            aria-pressed={selectedBatchIds.includes(listing.id)}
-            aria-label={`${selectedBatchIds.includes(listing.id) ? "Remove" : "Select"} ${listing.title} for batch Apply`}
-            onClick={() => toggleBatchListing(listing)}
-          >
-            <CheckCircleIcon />
-            <span>{selectedBatchIds.includes(listing.id) ? "Selected" : "Select"}</span>
-          </button>
           <div className={`cal${deadline && deadline.days >= 30 ? " ok" : ""}${deadline && deadline.days <= 7 ? " hot" : ""}`} aria-label={deadline ? `Closes ${deadline.day} ${deadline.month}, ${deadline.days} days left` : "Closing date not listed"}>
             <i aria-hidden="true" />
             <b>{deadline?.day ?? "—"}</b>
@@ -343,6 +365,17 @@ export function DiscoverPage() {
             <small>{deadline ? (deadline.days === 0 ? "Closes today" : `${deadline.days} days left`) : "Date not listed"}</small>
           </div>
           <ProviderLogo listing={listing} saver={saver} />
+          <button
+            className={`listing-select${selectedBatchIds.includes(listing.id) ? " on" : ""}`}
+            type="button"
+            disabled={!listing.apply_url}
+            aria-pressed={selectedBatchIds.includes(listing.id)}
+            aria-label={`${selectedBatchIds.includes(listing.id) ? "Remove" : "Select"} ${listing.title} for batch Apply`}
+            title={selectedBatchIds.includes(listing.id) ? "Remove from batch Apply" : "Select for batch Apply"}
+            onClick={() => toggleBatchListing(listing)}
+          >
+            <Check size={18} aria-hidden="true" />
+          </button>
         </div>
         <div className="body">
           <div className="nm">
@@ -352,7 +385,7 @@ export function DiscoverPage() {
           </div>
           <h2><Link className="tl" href={detailHref}>{listing.title}</Link></h2>
           <p>{listing.blurb} <Link href={detailHref}>Read more</Link></p>
-          <div className="chips"><span><PinIcon /> South Africa</span><span><BagIcon /> {listing.kind}</span></div>
+          <div className="chips"><span><PinIcon /> {listingLocationLabel(listing)}</span><span><BagIcon /> {listing.kind}</span></div>
           {listingCoverage[listing.id] && <p className="cvc"><b>{listing.kind === "Learnership" ? "You get:" : "Covers:"}</b> {listingCoverage[listing.id]}</p>}
         </div>
         <div className="acts">
@@ -412,7 +445,7 @@ export function DiscoverPage() {
         <div className="desktop-center">
           <main className="dhome">
             <div className="pad">
-              <h1>Good morning, {firstName}</h1>
+              <h1>{greeting}{firstName ? `, ${firstName}` : ""}</h1>
               <p className="hero-sub">Verified bursaries and learnerships for South African youth, checked before you apply.</p>
               <div className="hero-stats">
                 <div><b>{typedListings.length}</b><span>Open now</span></div>
@@ -440,6 +473,21 @@ export function DiscoverPage() {
               <Link className="dcheck" href="/check/" aria-label="Check a link" title="Check a link"><ShieldIcon /><span>Check a link</span></Link>
             </div>
 
+            <section className="curation-summary" aria-label="How listings are curated">
+              <div className="curation-summary-top">
+                <strong>Curated for you</strong>
+                <span>{referenceListings.length} matching demo {referenceListings.length === 1 ? "listing" : "listings"}</span>
+              </div>
+              <p>
+                {preferredFields.length ? `Fields: ${preferredFields.join(", ")}` : "Choose fields of interest"}
+                {" · "}{locationPreference}
+                {goals.goals.length ? ` · ${goals.goals.join(", ")}` : ""}
+                {average !== null ? ` · Average ${average}%` : " · Add marks to check sample eligibility"}
+              </p>
+              <small>Listings are filtered by marks first, then fields of interest, goals, and location.</small>
+              <div><Link href="/profile/personal-information/#academic">Update marks and fields</Link><Link href="/settings/">Update goals and location</Link></div>
+            </section>
+
             {filter !== "All" && <div className="dflt"><span>Showing <b>{filter}</b>: {filtered.length} of {typedListings.length}</span><button type="button" onClick={() => setFilter("All")}>Show all</button></div>}
             {notice && <div className="message" role="status">{notice}</div>}
             {selectedBatchIds.length > 0 && (
@@ -455,9 +503,11 @@ export function DiscoverPage() {
             {filtered.length === 0 && (
               <div className="emp">
                 <div className="ic"><DoorIcon size={32} /></div>
-                <h3>No current listings to show</h3>
-                <p>We won’t fill this page with invented opportunities. Check a link you’ve received, or come back when a provider listing is available.</p>
-                <Link className="btn" href="/check/">Check an opportunity</Link>
+                <h3>No demo listings match these preferences</h3>
+                <p>{average === null
+                  ? "Add your subject marks or overall average first. Listings are shown only when the sample academic requirements can be checked."
+                  : "No sample listings match your marks, fields of interest, goals, and location together. Your selected field and goals may not overlap; adjust either preference to see compatible options."}</p>
+                <div className="row wrap"><Link className="btn" href="/profile/personal-information/#academic">Update study interests</Link><Link className="button button-secondary" href="/settings/">Update goals</Link></div>
               </div>
             )}
             {closingThisWeek.length > 0 && (

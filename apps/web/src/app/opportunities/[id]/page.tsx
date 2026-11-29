@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { ArrowRight, Bookmark, CalendarDays, Check, FileText, MapPin, Share2, ShieldCheck } from "lucide-react";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { useVulaStore } from "@/lib/store";
-import { demoListings, isListing, type Listing } from "@/lib/opportunities";
+import { allDemoListings, isListing, listingLocationLabel, type Listing } from "@/lib/opportunities";
 import { dateAfterDays } from "@/lib/dates";
 import { useReferenceDate } from "@/lib/use-reference-date";
 
@@ -31,7 +31,7 @@ function getDeadline(deadline: string | null) {
 export default function OpportunityDetailsPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
-  const initialDemoListing = demoListings.find((listing) => listing.id === id) ?? null;
+  const initialDemoListing = allDemoListings.find((listing) => listing.id === id) ?? null;
   const [listing, setListing] = useState<Listing | null>(initialDemoListing);
   const [loading, setLoading] = useState(initialDemoListing ? false : isSupabaseConfigured);
   const [error, setError] = useState(initialDemoListing ? "" : isSupabaseConfigured() ? "" : "Opportunity details are unavailable until cloud data is configured.");
@@ -44,7 +44,7 @@ export default function OpportunityDetailsPage() {
   const setLegacy = useVulaStore((state) => state.setLegacy);
 
   useEffect(() => {
-    if (demoListings.some((listing) => listing.id === id)) return;
+    if (allDemoListings.some((listing) => listing.id === id)) return;
     let active = true;
     const client = getSupabaseClient();
     if (!client) return () => { active = false; };
@@ -181,7 +181,7 @@ export default function OpportunityDetailsPage() {
           <div className="body dtop">
             <div className="nm"><b>{listing.name}</b><small>{listing.id.startsWith("demo") ? "Demo listing · verify on the provider" : listing.domain}</small></div>
             <h1 className="dh1">{listing.title}</h1>
-            <div className="chips"><span><MapPin size={14} aria-hidden="true" /> Location not listed</span><span>{listing.kind}</span></div>
+            <div className="chips"><span><MapPin size={14} aria-hidden="true" /> {listingLocationLabel(listing)}</span><span>{listing.kind}</span></div>
           </div>
 
           {shareMessage && <p className="message" role="status">{shareMessage}</p>}
@@ -190,7 +190,7 @@ export default function OpportunityDetailsPage() {
             <aside className="dside">
               <div className="gl">
                 <div className="gt"><span className="gi"><CalendarDays size={18} aria-hidden="true" /></span><span className="gx"><small>Closing date</small>                <b className={deadline && deadline.days >= 0 && deadline.days <= 7 ? "hot" : ""}>{displayDeadline ?? "Not listed"}</b></span></div>
-                <div className="gt"><span className="gi"><MapPin size={18} aria-hidden="true" /></span><span className="gx"><small>Location</small><b>Not listed</b></span></div>
+                <div className="gt"><span className="gi"><MapPin size={18} aria-hidden="true" /></span><span className="gx"><small>Location</small><b>{listingLocationLabel(listing)}</b></span></div>
                 {listing.source_url && <a className="gt" href={listing.source_url} target="_blank" rel="noopener noreferrer"><span className="gi"><ShieldCheck size={18} aria-hidden="true" /></span><span className="gx"><small>Provider source</small><b>{listing.domain}</b></span></a>}
               </div>
               <div className="dact">
@@ -243,7 +243,20 @@ export default function OpportunityDetailsPage() {
                 {activeTab === "eligibility" && (
                   <>
                     <h2 className="dsub">Check your eligibility</h2>
-                    <p className="dp">Eligibility criteria have not been independently confirmed in this listing. Review the provider’s official page before deciding to apply.</p>
+                    {listing.curation ? (
+                      <div className="demo-criteria">
+                        <p className="dp">{listing.curation.minimumAverage > 0
+                          ? <>Sample minimum average: <b>{listing.curation.minimumAverage}%</b></>
+                          : "No sample average threshold is set for this broad demo."}</p>
+                        {Object.entries(listing.curation.subjectMinimums ?? {}).length > 0 && (
+                          <ul>{Object.entries(listing.curation.subjectMinimums ?? {}).map(([subject, minimum]) => <li key={subject}>{subject}: {minimum}% or higher</li>)}</ul>
+                        )}
+                        <p className="dp">Fields: {listing.curation.fields.includes("*") ? "Open to all study and career fields" : listing.curation.fields.join(", ")}</p>
+                        <small>Demo criteria only; they are not verified provider requirements. Check the provider’s official page before applying.</small>
+                      </div>
+                    ) : (
+                      <p className="dp">Eligibility criteria have not been independently confirmed in this listing. Review the provider’s official page before deciding to apply.</p>
+                    )}
                     {listing.source_url && <a className="dlink" href={listing.source_url} target="_blank" rel="noopener noreferrer">Check the official provider page <ArrowRight size={15} aria-hidden="true" /></a>}
                   </>
                 )}

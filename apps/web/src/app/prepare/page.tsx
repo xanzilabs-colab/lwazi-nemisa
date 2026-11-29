@@ -8,7 +8,7 @@ import { useVulaStore } from "@/lib/store";
 import type { SavedChecklist } from "@/lib/types";
 import { getSupabaseClient } from "@/lib/supabase";
 import type { Job } from "@/lib/apply/jobs";
-import { demoListings, getListingCover, isListing, type Listing } from "@/lib/opportunities";
+import { allDemoListings, getListingCover, isListing, listingLocationLabel, type Listing } from "@/lib/opportunities";
 import { dateAfterDays } from "@/lib/dates";
 import { useReferenceDate } from "@/lib/use-reference-date";
 import { PageHero } from "@/components/PageHero";
@@ -80,7 +80,7 @@ export default function PreparePage() {
   const [banner, setBanner] = useState("");
   const [applicationJobs, setApplicationJobs] = useState<Job[]>([]);
   const [applicationTab, setApplicationTab] = useState<"saved" | "progress" | "applied">("progress");
-  const [opportunities, setOpportunities] = useState<Listing[]>(demoListings);
+  const [opportunities, setOpportunities] = useState<Listing[]>(allDemoListings);
   const [opportunityError, setOpportunityError] = useState("");
 
   useEffect(() => {
@@ -99,7 +99,7 @@ export default function PreparePage() {
           setOpportunityError(`Could not load saved opportunity details: ${error.message}`);
           return;
         }
-        const byId = new Map(demoListings.map((listing) => [listing.id, listing]));
+        const byId = new Map(allDemoListings.map((listing) => [listing.id, listing]));
         for (const listing of (data ?? []).filter(isListing)) byId.set(listing.id, listing);
         setOpportunities([...byId.values()]);
       } catch (error: unknown) {
@@ -286,7 +286,7 @@ export default function PreparePage() {
           )}
           {applicationTab === "saved" && listing && <p className="d">{listing.blurb}</p>}
           {applicationTab === "saved" && listing && (
-            <div className="chips"><span><PinIcon /> South Africa</span><span><BagIcon /> {listing.kind}</span></div>
+            <div className="chips"><span><PinIcon /> {listingLocationLabel(listing)}</span><span><BagIcon /> {listing.kind}</span></div>
           )}
           {applicationTab === "progress" && (
             <div className="trk">
