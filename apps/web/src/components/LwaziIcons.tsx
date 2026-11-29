@@ -17,7 +17,7 @@ export const CheckCircleIcon = ({ size = 17, ...p }: IconProps) => (
   </svg>
 );
 export const CamIcon = ({ size = 20, ...p }: IconProps) => (
-  <svg {...base(size)} fill="none" stroke="#0e2a5c" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" {...p}>
+  <svg {...base(size)} fill="none" stroke="#16734b" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" {...p}>
     <path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" />
   </svg>
 );
@@ -27,7 +27,7 @@ export const ClockIcon = ({ size = 16, ...p }: IconProps) => (
   </svg>
 );
 export const PinIcon = ({ size = 15, ...p }: IconProps) => (
-  <svg {...base(size)} fill="#0e2a5c" {...p}>
+  <svg {...base(size)} fill="#16734b" {...p}>
     <path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" />
   </svg>
 );
@@ -67,7 +67,7 @@ export const ChevIcon = ({ size = 20, ...p }: IconProps) => (
   </svg>
 );
 export const BarsIcon = ({ size = 22, ...p }: IconProps) => (
-  <svg {...base(size)} fill="#0e2a5c" {...p}>
+  <svg {...base(size)} fill="#16734b" {...p}>
     <rect x="3" y="14" width="4" height="7" rx="1" /><rect x="10" y="9" width="4" height="12" rx="1" /><rect x="17" y="4" width="4" height="17" rx="1" />
   </svg>
 );

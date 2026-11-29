@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight, Bell, CalendarClock, Check, ExternalLink, Trash2 } from "lucide-react";
@@ -56,6 +56,11 @@ function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
 }
 
+function subscribeToLocation(callback: () => void) {
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+
 function ProviderLogo({ listing }: { listing: Listing }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -79,7 +84,10 @@ export default function PreparePage() {
   const referenceDate = useReferenceDate();
   const [banner, setBanner] = useState("");
   const [applicationJobs, setApplicationJobs] = useState<Job[]>([]);
-  const [applicationTab, setApplicationTab] = useState<"saved" | "progress" | "applied">("progress");
+  const search = useSyncExternalStore(subscribeToLocation, () => window.location.search, () => "");
+  const requestedTab = new URLSearchParams(search).get("tab");
+  const [selectedApplicationTab, setSelectedApplicationTab] = useState<"saved" | "progress" | "applied" | null>(null);
+  const applicationTab = selectedApplicationTab ?? (requestedTab === "applied" ? "applied" : "progress");
   const [opportunities, setOpportunities] = useState<Listing[]>(allDemoListings);
   const [opportunityError, setOpportunityError] = useState("");
 
@@ -139,7 +147,7 @@ export default function PreparePage() {
       done: applied.includes(id) ? applied : [...applied, id],
       prog: Object.fromEntries(Object.entries(progress).filter(([listingId]) => listingId !== id)),
     });
-    setApplicationTab("applied");
+    setSelectedApplicationTab("applied");
   };
 
   useEffect(() => {
@@ -267,7 +275,7 @@ export default function PreparePage() {
               <>
                 <div className={`cal${deadline && deadline.days >= 30 ? " ok" : ""}${deadline && deadline.days <= 7 ? " hot" : ""}`} aria-label={deadline ? `Closes ${deadline.day} ${deadline.month}, ${deadline.days} days left` : "Closing date not listed"}>
                   <i aria-hidden="true" />
-                  <b>{deadline?.day ?? "—"}</b>
+                  <b>{deadline?.day ?? "TBC"}</b>
                   <em>{deadline?.month ?? "DATE TBC"}</em>
                   <small>{deadline ? (deadline.days === 0 ? "Closes today" : `${deadline.days} days left`) : "Date not listed"}</small>
                 </div>
@@ -303,7 +311,7 @@ export default function PreparePage() {
           <div className="acts">
             <button className="g" type="button" onClick={() => {
               setLegacy({ prog: { ...progress, [id]: Math.max(progress[id] ?? 0, 1) } });
-              setApplicationTab("progress");
+              setSelectedApplicationTab("progress");
             }}><DoorIcon /> Guide me</button>
             <button type="button" onClick={() => setLegacy({ saved: saved.filter((savedId) => savedId !== id) })}><SaveIcon /> Remove</button>
             {listing ? <Link href={detailHref}>Details</Link> : <span />}
@@ -340,7 +348,7 @@ export default function PreparePage() {
             ["progress", "In progress", progressIds.length],
             ["applied", "Applied", appliedIds.length],
           ] as const).map(([id, label, count]) => (
-            <button key={id} type="button" role="tab" aria-selected={applicationTab === id} className={applicationTab === id ? "on" : ""} onClick={() => setApplicationTab(id)}>
+            <button key={id} type="button" role="tab" aria-selected={applicationTab === id} className={applicationTab === id ? "on" : ""} onClick={() => setSelectedApplicationTab(id)}>
               {label}<em>{count}</em>
             </button>
           ))}
@@ -357,7 +365,7 @@ export default function PreparePage() {
               ? "Save an opportunity and it will wait for you here."
               : applicationTab === "progress"
                 ? "Choose “Guide me” on an opportunity to track your next steps."
-                : "When you apply on the provider’s official site, mark it as applied here."}</p>
+                : "Demo submissions appear here automatically. For applications on a provider’s site, mark them as applied to track them here."}</p>
             <Link className="btn" href="/">Browse opportunities</Link>
           </div>
         ) : applicationIds.map(renderApplicationCard)}

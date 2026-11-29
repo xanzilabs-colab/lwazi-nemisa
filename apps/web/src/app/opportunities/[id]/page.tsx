@@ -153,6 +153,7 @@ export default function OpportunityDetailsPage() {
     : listing?.deadline ?? null;
   const deadline = listing ? getDeadline(displayDeadline) : null;
   const isSaved = Boolean(listing && saved.includes(listing.id));
+  const isDemoApplication = Boolean(listing?.id.startsWith("demo-") && listing.apply_url === "/mock-funder");
   const tabs: { id: DetailTab; label: string }[] = [
     { id: "about", label: "Overview" },
     { id: "eligibility", label: "Eligibility" },
@@ -167,12 +168,12 @@ export default function OpportunityDetailsPage() {
       {!loading && listing && (
         <>
           <div className="media">
-            <div className="cover" style={{ backgroundImage: `linear-gradient(115deg,#102b5066,#102b5099),url("${cover}")` }}>
+            <div className="cover" style={{ backgroundImage: `linear-gradient(115deg,#145a3f66,#145a3f99),url("${cover}")` }}>
               <img src={cover} alt="" />
               <span className="ver">{listing.source_url && <Check size={14} aria-hidden="true" />} {listing.source_url ? "Source listed" : "Source not linked"}</span>
             </div>
             <div className={`cal${deadline && deadline.days >= 30 ? " ok" : ""}${deadline && deadline.days <= 7 && deadline.days >= 0 ? " hot" : ""}`} aria-label={deadline ? `Closing ${deadline.day} ${deadline.month}` : "Closing date not listed"}>
-              <i aria-hidden="true" /><b>{deadline?.day ?? "—"}</b><em>{deadline?.month ?? "DATE TBC"}</em>
+              <i aria-hidden="true" /><b>{deadline?.day ?? "TBC"}</b><em>{deadline?.month ?? "DATE TBC"}</em>
               <small>{deadline ? (deadline.days < 0 ? "Deadline passed" : deadline.days === 0 ? "Closes today" : `${deadline.days} days left`) : "Date not listed"}</small>
             </div>
             <div className="logo" aria-hidden="true">{listing.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}</div>
@@ -194,23 +195,29 @@ export default function OpportunityDetailsPage() {
                 {listing.source_url && <a className="gt" href={listing.source_url} target="_blank" rel="noopener noreferrer"><span className="gi"><ShieldCheck size={18} aria-hidden="true" /></span><span className="gx"><small>Provider source</small><b>{listing.domain}</b></span></a>}
               </div>
               <div className="dact">
-                <button
-                  className="dg"
-                  type="button"
-                  onPointerDown={(event) => {
-                    if (event.pointerType && !listing.apply_url) return;
-                    event.preventDefault();
-                    startApply();
-                  }}
-                  onClick={(event) => {
-                    if (event.detail === 0) startApply();
-                  }}
-                  disabled={!listing.apply_url}
-                >Open official application <ArrowRight size={17} aria-hidden="true" /></button>
+                {isDemoApplication
+                  ? <Link
+                      className="dg"
+                      href={`/mock-funder/?listingId=${encodeURIComponent(listing.id)}&guided=1`}
+                      onClick={() => setLegacy({ prog: { ...progress, [listing.id]: Math.max(progress[listing.id] ?? 0, 1) } })}
+                    >Apply with Lwazi · Demo <ArrowRight size={17} aria-hidden="true" /></Link>
+                  : <button
+                      className="dg"
+                      type="button"
+                      onPointerDown={(event) => {
+                        if (event.pointerType && !listing.apply_url) return;
+                        event.preventDefault();
+                        startApply();
+                      }}
+                      onClick={(event) => {
+                        if (event.detail === 0) startApply();
+                      }}
+                      disabled={!listing.apply_url}
+                    >Open official application <ArrowRight size={17} aria-hidden="true" /></button>}
                 <button className={`di${isSaved ? " on" : ""}`} type="button" onClick={toggleSaved} aria-pressed={isSaved}><Bookmark size={18} aria-hidden="true" /><span className="lb">{isSaved ? "Saved" : "Save"}</span></button>
                 <button className="di" type="button" onClick={() => void share()}><Share2 size={18} aria-hidden="true" /><span className="lb">Share</span></button>
               </div>
-              {listing.apply_url && <p className="small">Opens in a new tab in this browser; Lwazi will not autofill or submit the form.</p>}
+              {listing.apply_url && <p className="small">{listing.id.startsWith("demo-") ? "Opens a Lwazi demonstration form; it never contacts the provider." : "Opens in a new tab in this browser; Lwazi will not autofill or submit the form."}</p>}
             </aside>
 
             <section className="dmainc">
@@ -234,7 +241,7 @@ export default function OpportunityDetailsPage() {
                 {activeTab === "about" && (
                   <>
                     <p className="dp">{listing.blurb}</p>
-                    <h2 className="dsub">Requirements listed by the provider</h2>
+                    <h2 className="dsub">{listing.id.startsWith("demo-") ? "Sample requirements for this demo" : "Requirements listed by the provider"}</h2>
                     {listing.requirements.length
                       ? <ul className="dgood">{listing.requirements.map((requirement) => <li key={requirement}><FileText size={17} aria-hidden="true" /><span>{requirement}</span></li>)}</ul>
                       : <p className="dp">No requirements are listed here. Confirm eligibility and required documents on the provider’s official page.</p>}
@@ -246,7 +253,7 @@ export default function OpportunityDetailsPage() {
                     {listing.curation ? (
                       <div className="demo-criteria">
                         <p className="dp">{listing.curation.minimumAverage > 0
-                          ? <>Sample minimum average: <b>{listing.curation.minimumAverage}%</b></>
+                          ? <>Minimum average: <b>{listing.curation.minimumAverage}%</b></>
                           : "No sample average threshold is set for this broad demo."}</p>
                         {Object.entries(listing.curation.subjectMinimums ?? {}).length > 0 && (
                           <ul>{Object.entries(listing.curation.subjectMinimums ?? {}).map(([subject, minimum]) => <li key={subject}>{subject}: {minimum}% or higher</li>)}</ul>
@@ -262,7 +269,7 @@ export default function OpportunityDetailsPage() {
                 )}
                 {activeTab === "documents" && (
                   <>
-                    <h2 className="dsub">Provider-listed requirements</h2>
+                    <h2 className="dsub">{listing.id.startsWith("demo-") ? "Sample document list" : "Provider-listed requirements"}</h2>
                     {listing.requirements.length
                       ? <ul className="dcrit">{listing.requirements.map((requirement, index) => {
                           const checked = Boolean(documents[listing.id]?.[index]);
@@ -293,16 +300,28 @@ export default function OpportunityDetailsPage() {
                   <>
                     <h2 className="dsub">How to apply</h2>
                     <ol className="dsteps">
-                      <li><span className="sn">1</span><span>Confirm the opportunity details and eligibility on the provider’s official page.</span></li>
-                      <li><span className="sn">2</span><span>Prepare the documents the provider asks for.</span></li>
-                      <li><span className="sn">3</span><span>Complete and submit the application on the provider’s official site.</span></li>
+                      {listing.id.startsWith("demo-") ? (
+                        <>
+                          <li><span className="sn">1</span><span>Review the sample opportunity and eligibility criteria; these details are not provider-verified.</span></li>
+                          <li><span className="sn">2</span><span>Use the Lwazi demo form to see how profile details and documents can be prepared.</span></li>
+                          <li><span className="sn">3</span><span>For a real application, use the provider’s website and confirm its current instructions there.</span></li>
+                        </>
+                      ) : (
+                        <>
+                          <li><span className="sn">1</span><span>Confirm the opportunity details and eligibility on the provider’s official page.</span></li>
+                          <li><span className="sn">2</span><span>Prepare the documents the provider asks for.</span></li>
+                          <li><span className="sn">3</span><span>Complete and submit the application on the provider’s official site.</span></li>
+                        </>
+                      )}
                     </ol>
                   </>
                 )}
               </div>
 
               <div className="rmd"><span className="rmi"><CalendarDays size={18} aria-hidden="true" /></span><div><b>Never miss the deadline</b><small>Alerts 14, 7 and 3 days before, and on the morning it closes.</small></div><button className="rmb" type="button" onClick={addCalendarReminder}>Add to calendar</button></div>
-              <div className="dnote"><ShieldCheck size={18} aria-hidden="true" /><span>You apply on the official site. Lwazi helps you prepare. Requirements can change, so confirm them there.</span></div>
+              <div className="dnote"><ShieldCheck size={18} aria-hidden="true" /><span>{listing.id.startsWith("demo-")
+                ? "This is an interactive demo, not the provider’s website. Your details and documents are not submitted to the provider."
+                : "You apply on the official site. Lwazi helps you prepare. Requirements can change, so confirm them there."}</span></div>
             </section>
           </div>
         </>

@@ -326,9 +326,12 @@ export function DiscoverPage() {
     window.dispatchEvent(new CustomEvent("lwazi-apply-batch", {
       detail: {
         items: selectedBatchListings.map((listing) => ({
-          url: listing.apply_url,
+          url: listing.id.startsWith("demo-") && listing.apply_url === "/mock-funder"
+            ? `${listing.apply_url}?listingId=${encodeURIComponent(listing.id)}&backgroundDemo=1`
+            : listing.apply_url,
           title: listing.title,
           organization: listing.name,
+          ...(listing.id.startsWith("demo-") && listing.apply_url === "/mock-funder" ? { recipeId: "mock" } : {}),
         })),
       },
     }));
@@ -360,7 +363,7 @@ export function DiscoverPage() {
           </div>
           <div className={`cal${deadline && deadline.days >= 30 ? " ok" : ""}${deadline && deadline.days <= 7 ? " hot" : ""}`} aria-label={deadline ? `Closes ${deadline.day} ${deadline.month}, ${deadline.days} days left` : "Closing date not listed"}>
             <i aria-hidden="true" />
-            <b>{deadline?.day ?? "—"}</b>
+            <b>{deadline?.day ?? "TBC"}</b>
             <em>{deadline?.month ?? "DATE TBC"}</em>
             <small>{deadline ? (deadline.days === 0 ? "Closes today" : `${deadline.days} days left`) : "Date not listed"}</small>
           </div>

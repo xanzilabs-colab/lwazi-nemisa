@@ -70,7 +70,7 @@ export default function JourneyPage() {
   const addThandiExample = () => {
     const example: SavedChecklist = {
       id: "thandi-fictional-retail",
-      title: "Retail learnership — Thandi's example",
+      title: "Retail learnership: Thandi's example",
       kind: "learnership",
       organization: "Fictional example",
       deadline: null,

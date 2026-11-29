@@ -7,9 +7,14 @@ export const metadata: Metadata = {
   description: "Lwazi helps young South Africans discover opportunities and prepare to apply safely.",
   manifest: "/manifest.webmanifest",
   applicationName: "Lwazi",
+  icons: {
+    icon: "/logo-icon.png",
+    shortcut: "/logo-icon.png",
+    apple: "/logo-icon.png",
+  },
 };
 
-export const viewport: Viewport = { themeColor: "#0E2A5C" };
+export const viewport: Viewport = { themeColor: "#16734B" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

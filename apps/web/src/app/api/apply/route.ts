@@ -123,6 +123,7 @@ export async function POST(req: Request) {
   const localDemoOrigin = new URL(req.url).origin;
   const isLocalDemo = recipeId === 'mock' &&
     url.origin === localDemoOrigin && url.pathname === '/mock-funder';
+  const backgroundBatch = isLocalDemo && body.backgroundBatch === true;
   if (!isLocalDemo && !await validateRemoteUrl(url.toString()))
     return Response.json({ error: 'The application website is not a safe, publicly reachable destination.' }, { status: 400 });
 
@@ -182,6 +183,7 @@ export async function POST(req: Request) {
     organization,
     title,
     recipeId,
+    backgroundBatch,
   });
   upd(id, { status: 'queued', msg: 'Starting', organization, title });
   const profile = profileFrom(profileRow?.application_profile, profileRow?.marks);

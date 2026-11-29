@@ -87,12 +87,12 @@ export default function RadarPage() {
           ["Campaigns", stats?.campaigns],
           ["Repeat campaigns", stats?.repeat_campaigns],
         ].map(([label, count]) => (
-          <div className="metric" key={label as string}><strong>{typeof count === "number" ? count.toLocaleString("en-ZA") : "—"}</strong><span>{label}</span></div>
+          <div className="metric" key={label as string}><strong>{typeof count === "number" ? count.toLocaleString("en-ZA") : "TBC"}</strong><span>{label}</span></div>
         ))}
       </div>
       <section className="card">
         <div className="row row-between wrap"><div><p className="eyebrow">Audience link</p><h2>Check a poster with Lwazi</h2><p className="small">Scan this code to open the checker on a phone.</p></div>{qr && <div className="qr-box"><Image src={qr} alt="QR code linking to Lwazi Check" width={220} height={220} unoptimized /></div>}</div>
-        <div className="row wrap"><span className="pill">Repeat posters: {stats?.posters_in_repeats ?? "—"}</span><span className="pill">Languages: {stats?.languages.length ? stats.languages.join(", ") : "—"}</span></div>
+        <div className="row wrap"><span className="pill">Repeat posters: {stats?.posters_in_repeats ?? "TBC"}</span><span className="pill">Languages: {stats?.languages.length ? stats.languages.join(", ") : "TBC"}</span></div>
       </section>
 
       <div className="row row-between wrap"><h2 className="section-title">Campaign patterns</h2><span className="pill"><Activity size={14} aria-hidden="true" /> {clusters.length} returned by Radar</span></div>

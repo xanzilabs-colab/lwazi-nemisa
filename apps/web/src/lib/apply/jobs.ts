@@ -7,7 +7,7 @@ export interface Job { id: string; status: JobStatus; msg: string; step: string;
 const g = globalThis as typeof globalThis & {
   __lwJobs?: Map<string, Job>;
   __lwCtx?: Map<string, unknown>;
-  __lwJobAuth?: Map<string, { userId: string; accessToken: string; url: string; title?: string; organization?: string; recipeId?: string }>;
+  __lwJobAuth?: Map<string, { userId: string; accessToken: string; url: string; title?: string; organization?: string; recipeId?: string; backgroundBatch?: boolean }>;
 };
 g.__lwJobs ??= new Map<string, Job>();
 g.__lwCtx ??= new Map<string, unknown>();
@@ -16,7 +16,7 @@ export const jobs: Map<string, Job> = g.__lwJobs;
 export const contexts: Map<string, unknown> = g.__lwCtx;
 export const jobAuth = g.__lwJobAuth;
 
-export function bindJobUser(id: string, auth: { userId: string; accessToken: string; url: string; title?: string; organization?: string; recipeId?: string }) {
+export function bindJobUser(id: string, auth: { userId: string; accessToken: string; url: string; title?: string; organization?: string; recipeId?: string; backgroundBatch?: boolean }) {
   jobAuth.set(id, auth);
 }
 
@@ -56,6 +56,7 @@ async function persistJob(id: string, job: Job) {
 
 async function persistAttentionNotification(id: string, job: Job) {
   const auth = jobAuth.get(id);
+  if (auth?.backgroundBatch && job.status === "ready") return;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!auth || !supabaseUrl || !supabaseKey) return;

@@ -11,7 +11,7 @@ import { useVulaStore } from "@/lib/store";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useApply } from "@/hooks/useApply";
 import { ApplyAssistant } from "./ApplyAssistant";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { normalizeApplyTarget } from "@/lib/apply/request";
 import { MAX_APPLY_BATCH, type ApplyBatchRun, type ApplyBatchTarget } from "@/lib/apply/batch";
@@ -99,6 +99,7 @@ export function AppFrame({ children }: PropsWithChildren) {
         setHandoffError("This application link is invalid or unsupported.");
         return;
       }
+      const isDemoTarget = target.recipeId === "mock" && new URL(target.url).pathname === "/mock-funder";
       setHandoffError("");
       try {
         const openedTab = window.open(target.url, "_blank");
@@ -107,7 +108,7 @@ export function AppFrame({ children }: PropsWithChildren) {
           return;
         }
         openedTab.opener = null;
-        setManualHandoffUrl(target.url);
+        if (!isDemoTarget) setManualHandoffUrl(target.url);
       } catch {
         setMobileUrl(target.url);
       }
@@ -118,11 +119,15 @@ export function AppFrame({ children }: PropsWithChildren) {
   const runBatchItem = useCallback(async (items: ApplyBatchTarget[], index: number) => {
     const item = items[index];
     if (!item) return;
+    const quietDemoBatch = items.length > 1 && items.every((batchItem) =>
+      batchItem.recipeId === "mock" && batchItem.url.includes("/mock-funder"),
+    );
     setApplyBatch({ items, index, status: "starting" });
-    setApplyOpen(true);
-    const result = await startApply(item.url, item.recipeId, item);
+    setApplyOpen(!quietDemoBatch);
+    const result = await startApply(item.url, item.recipeId, item, { quiet: quietDemoBatch });
     if ("mobile" in result) {
       setMobileUrl(result.url);
+      setApplyOpen(true);
       setApplyBatch({
         items,
         index,
@@ -130,8 +135,10 @@ export function AppFrame({ children }: PropsWithChildren) {
         message: "Batch Apply needs the desktop automation browser; no application was started.",
       });
     } else if ("error" in result) {
+      setApplyOpen(true);
       setApplyBatch({ items, index, status: "stopped", message: result.error });
     } else {
+      setApplyOpen(!quietDemoBatch);
       setApplyBatch({ items, index, status: "running", currentJobId: result.jobId });
     }
   }, [setApplyOpen, startApply]);
@@ -163,6 +170,7 @@ export function AppFrame({ children }: PropsWithChildren) {
     }
     return applyBatch;
   }, [apply.job, applyBatch]);
+  const advancingBackgroundBatch = useRef(false);
   const continueBatch = useCallback(async () => {
     const current = visibleBatch;
     if (!current || current.status !== "review") return;
@@ -173,8 +181,10 @@ export function AppFrame({ children }: PropsWithChildren) {
       } catch (error) {
         setApplyBatch({
           ...current,
+          status: "stopped",
           message: error instanceof Error ? error.message : "Could not close the reviewed browser session.",
         });
+        setApplyOpen(true);
         return;
       }
     }
@@ -187,10 +197,20 @@ export function AppFrame({ children }: PropsWithChildren) {
         lastJobId: finishedJobId,
         message: "All selected applications were filled and reviewed. None were submitted by Lwazi.",
       });
+      setApplyOpen(true);
       return;
     }
     void runBatchItem(current.items, nextIndex);
-  }, [releaseForNextApplication, runBatchItem, visibleBatch]);
+  }, [releaseForNextApplication, runBatchItem, setApplyOpen, visibleBatch]);
+  useEffect(() => {
+    const quietDemoBatch = visibleBatch?.items.length && visibleBatch.items.length > 1
+      ? visibleBatch.items.every((item) => item.recipeId === "mock" && item.url.includes("/mock-funder"))
+      : false;
+    if (!quietDemoBatch || visibleBatch?.status !== "review" || apply.job?.status !== "ready" ||
+        advancingBackgroundBatch.current) return;
+    advancingBackgroundBatch.current = true;
+    void continueBatch().finally(() => { advancingBackgroundBatch.current = false; });
+  }, [apply.job?.status, continueBatch, visibleBatch]);
   const language = useVulaStore((state) => state.settings.language);
   const [account, setAccount] = useState({ name: "", email: "", signedIn: false });
   useEffect(() => {
@@ -307,12 +327,14 @@ export function AppFrame({ children }: PropsWithChildren) {
           }}
         />
       )}
-      <ApplySessionLauncher
-        activeCount={apply.applicationJobs.length}
-        open={apply.open}
-        unreadCount={apply.unreadNotifications.length}
-        onOpen={() => apply.setOpen(true)}
-      />
+      {!pathname.startsWith("/mock-funder") && (
+        <ApplySessionLauncher
+          activeCount={apply.applicationJobs.length}
+          open={apply.open}
+          unreadCount={apply.unreadNotifications.length}
+          onOpen={() => apply.setOpen(true)}
+        />
+      )}
       {!apply.open && apply.notificationError && (
         <div className="apply-notification-error" role="status">{apply.notificationError}</div>
       )}
@@ -329,11 +351,13 @@ export function AppFrame({ children }: PropsWithChildren) {
       {mobileUrl && (
         <div className="apply-overlay" role="dialog" aria-modal="true" aria-label="Assisted apply">
           <div className="apply-sheet">
-            <div className="apply-sheet-head"><b>Open official application</b><button className="lnk" type="button" onClick={() => setMobileUrl("")}>Close</button></div>
-            <p>Your browser blocked the new tab. Open the official page below in this browser session. Lwazi will not autofill or submit the form.</p>
+            <div className="apply-sheet-head"><b>{mobileUrl.includes("/mock-funder") ? "Open demo application" : "Open official application"}</b><button className="lnk" type="button" onClick={() => setMobileUrl("")}>Close</button></div>
+            <p>{mobileUrl.includes("/mock-funder")
+              ? "Your browser blocked a new tab. Open the interactive Lwazi demo form below. It does not contact the provider."
+              : "Your browser blocked the new tab. Open the official page below in this browser session. Lwazi will not autofill or submit the form."}</p>
             <Link className="button button-secondary button-block" href="/profile/personal-information/">Personal Information &amp; Documents</Link>
-            <a className="button button-block" href={mobileUrl} target="_blank" rel="noopener noreferrer">Open official page</a>
-            {Object.entries(ap).filter(([, value]) => typeof value === "string" && value).map(([key, value]) => (
+            <a className="button button-block" href={mobileUrl} target="_blank" rel="noopener noreferrer">{mobileUrl.includes("/mock-funder") ? "Open demo form" : "Open official page"}</a>
+            {!mobileUrl.includes("/mock-funder") && Object.entries(ap).filter(([, value]) => typeof value === "string" && value).map(([key, value]) => (
               <button className="lnk" type="button" key={key} onClick={() => void navigator.clipboard?.writeText(String(value))}>{key}: {String(value)}</button>
             ))}
           </div>
@@ -375,7 +399,7 @@ export function AppFrame({ children }: PropsWithChildren) {
           {isConsole ? (
             <main className="console-content">{children}</main>
           ) : isStandalone ? (
-            <main className="standalone-content">{children}</main>
+            <main className={`standalone-content${pathname.startsWith("/mock-funder") ? " mock-full-width-content" : ""}`}>{children}</main>
           ) : (
             <div className="desktop-frame">
               <aside className="desktop-left">

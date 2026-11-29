@@ -130,7 +130,7 @@ export function useApply() {
     }
   }, []);
 
-  const startPolling = useCallback((id: string) => {
+  const startPolling = useCallback((id: string, quiet = false) => {
     stopPolling();
     let active = false;
     const poll = async () => {
@@ -145,21 +145,21 @@ export function useApply() {
         }
         const next = await result.json() as Job;
         setJob(next);
-        if (next.status === "needs_you" || next.status === "ready" || next.status === "error") {
+        if (!quiet && (next.status === "needs_you" || next.status === "ready" || next.status === "error")) {
           void refreshNotifications();
           const notificationKey = `${next.status}:${next.step}:${next.msg}:${next.updated}`;
           if (notifiedStatus.current !== notificationKey) {
             notifiedStatus.current = notificationKey;
             if ("Notification" in window && Notification.permission === "granted") {
-              new Notification(next.status === "ready" ? "Application ready for review" : "Action needed — Lwazi application", { body: next.msg });
+              new Notification(next.status === "ready" ? "Application ready for review" : "Action needed: Lwazi application", { body: next.msg });
             }
             if (next.status === "needs_you" || next.status === "error") playAlert();
-            document.title = "Action needed — " + (originalTitle.current || document.title);
+            document.title = "Action needed: " + (originalTitle.current || document.title);
             const live = document.getElementById("live");
             if (live) live.textContent = next.msg;
           }
         }
-        if (next.status === "running" && originalTitle.current) document.title = originalTitle.current;
+        if (!quiet && next.status === "running" && originalTitle.current) document.title = originalTitle.current;
         if (
           ["ready", "error", "cancelled"].includes(next.status) ||
           (next.status === "needs_you" && /(?:Documents|Required fields).*need attention/i.test(next.step))
@@ -253,6 +253,7 @@ export function useApply() {
     url: string,
     recipeId?: string,
     details?: Pick<ApplyBatchTarget, "title" | "organization">,
+    options?: { quiet?: boolean },
   ): Promise<{ jobId: string } | { mobile: true; url: string } | { error: string }> => {
     if (!url) return { error: "A valid application link is required." };
     const target = normalizeApplyTarget(url, window.location.origin, recipeId);
@@ -264,25 +265,26 @@ export function useApply() {
     if (window.matchMedia("(pointer:coarse)").matches || window.innerWidth < 1100) return { mobile: true, url: target.url };
 
     stopPolling();
-    if ("Notification" in window && Notification.permission === "default") {
+    if (!options?.quiet && "Notification" in window && Notification.permission === "default") {
       void Notification.requestPermission().catch(() => undefined);
     }
     try {
       const AudioContextConstructor = window.AudioContext;
-      if (AudioContextConstructor) {
+      if (!options?.quiet && AudioContextConstructor) {
         alertAudio.current ??= new AudioContextConstructor();
         void alertAudio.current.resume().catch(() => undefined);
       }
     } catch {
       // The alert sound is optional on browsers without Web Audio support.
     }
-    setOpen(true);
+    setOpen(!options?.quiet);
     setJob(null);
     notifiedStatus.current = null;
     try {
       const client = getSupabaseClient();
       const token = client ? (await client.auth.getSession()).data.session?.access_token : undefined;
       if (!token) {
+        setOpen(true);
         setJob({ id: "", status: "error", msg: "Sign in to start a private application session.", step: "Sign in required", log: [], updated: Date.now() });
         return { error: "Sign in to start a private application session." };
       }
@@ -292,7 +294,7 @@ export function useApply() {
       const response = await fetch("/api/apply", {
         method: "POST",
         headers,
-        body: JSON.stringify({ ...target, ...details }),
+        body: JSON.stringify({ ...target, ...details, backgroundBatch: options?.quiet === true }),
       });
       if (response.status === 501) return { mobile: true, url: target.url };
       if (!response.ok) {
@@ -301,12 +303,13 @@ export function useApply() {
           typeof result.error === "string"
           ? result.error
           : `The application could not start (HTTP ${response.status}).`;
+        setOpen(true);
         setJob({ id: "", status: "error", msg: message, step: "Could not start", log: [], updated: Date.now() });
         return { error: message };
       }
       const { id } = await response.json() as { id: string };
 
-      startPolling(id);
+      startPolling(id, options?.quiet);
       return { jobId: id };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not start the application session.";

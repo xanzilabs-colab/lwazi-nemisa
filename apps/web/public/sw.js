@@ -1,4 +1,4 @@
-const CACHE = "vula-shell-v3";
+const CACHE = "vula-shell-v4";
 const SHELL = ["/", "/check/", "/study/", "/prepare/", "/journey/", "/business/", "/settings/", "/about/"];
 
 self.addEventListener("install", (event) => {
@@ -32,8 +32,8 @@ self.addEventListener("push", (event) => {
   const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/prepare/";
   event.waitUntil(self.registration.showNotification(title, {
     body,
-    icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
+    icon: "/logo-icon.png",
+    badge: "/logo-icon.png",
     tag: typeof payload.tag === "string" ? payload.tag : "lwazi-application",
     data: { url },
     renotify: true,
